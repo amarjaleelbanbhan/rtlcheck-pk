@@ -26,8 +26,16 @@ export function getGeminiKey(): string | null {
   return read();
 }
 
+/** Clean common copy-paste artefacts: whitespace, quotes, a "GEMINI_API_KEY=" prefix. */
+export function normalizeKey(value: string): string {
+  const unquote = (s: string) => s.replace(/^["'`]+|["'`]+$/g, "");
+  let v = unquote(value.replace(/\s+/g, ""));
+  v = v.replace(/^(GEMINI_API_KEY|GOOGLE_API_KEY|API_KEY)=/i, "");
+  return unquote(v);
+}
+
 export function setGeminiKey(value: string): void {
-  sessionStorage.setItem(KEY, value.trim());
+  sessionStorage.setItem(KEY, normalizeKey(value));
   listeners.forEach((l) => l());
 }
 

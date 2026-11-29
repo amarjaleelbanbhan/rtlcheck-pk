@@ -64,6 +64,18 @@ describe("key store", () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it("normalizes pasted keys (whitespace, quotes, NAME= prefix) and accepts non-AIza formats", async () => {
+    const ks = await import("@/lib/ai/key-store");
+    const { isPlausibleApiKey } = await import("@/lib/ai/gemini");
+    expect(ks.normalizeKey(`  "GEMINI_API_KEY=${KEY}"\n`)).toBe(KEY);
+    expect(ks.normalizeKey(`${KEY.slice(0, 10)}\n${KEY.slice(10)}`)).toBe(KEY);
+    expect(isPlausibleApiKey("AQ.Ab8RN6Ixxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")).toBe(true);
+    expect(isPlausibleApiKey("AIzaSyAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")).toBe(true);
+    expect(isPlausibleApiKey("has space inside the key 12345")).toBe(false);
+    expect(isPlausibleApiKey("line\r\nInjected: header-value-0000")).toBe(false);
+    expect(isPlausibleApiKey("short")).toBe(false);
+  });
+
   it("uses sessionStorage only, not localStorage", async () => {
     const local = new MemoryStorage();
     vi.stubGlobal("localStorage", local);

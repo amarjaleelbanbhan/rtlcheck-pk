@@ -98,7 +98,7 @@ export async function gate(
       response: fail(
         400,
         "invalid_api_key",
-        "That does not look like a Gemini API key (expected 20–200 letters, digits, - or _).",
+        "That does not look like a Gemini API key (expected 20–300 characters with no spaces). Copy it again from Google AI Studio.",
       ),
     };
   }

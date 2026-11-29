@@ -21,9 +21,13 @@ export function geminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 }
 
-/** Shape check only (not a validity check). Google keys are ~39 URL-safe chars. */
+/**
+ * Shape check only; Google decides validity. Accepts printable non-space
+ * ASCII (Google key formats vary, e.g. "AIza…" and "AQ.…"). Rejecting spaces
+ * and control characters also prevents header injection.
+ */
 export function isPlausibleApiKey(key: string | null | undefined): key is string {
-  return typeof key === "string" && /^[A-Za-z0-9_-]{20,200}$/.test(key);
+  return typeof key === "string" && /^[\x21-\x7E]{20,300}$/.test(key);
 }
 
 /** Error raised for any failed Gemini call. `message` never contains the key or upstream text. */
