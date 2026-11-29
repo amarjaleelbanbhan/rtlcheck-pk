@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- RTLCheck PK TEST FIXTURE (positive): correctly declared English page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixture: accessible English page</title>
+  <link rel="alternate" hreflang="ur" href="ur-accessible.html">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #1a1a1a; background: #fff; }
+    nav a { margin-inline-end: 1rem; color: #0b57d0; }
+    label { display: block; margin-block: 0.5rem 0.25rem; }
+    button { padding-block: 0.4rem; padding-inline: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <p><strong>Test fixture</strong>: intentionally accessible English page.</p>
+    <nav aria-label="Language">
+      <a href="ur-accessible.html" hreflang="ur" lang="ur">اردو</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Apply for a citizen service</h1>
+    <p>Complete the form below. The Urdu name of this service is <span lang="ur" dir="rtl">شہری خدمت</span>.</p>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Service logo" width="40" height="40">
+    <form>
+      <label for="cnic">CNIC number</label>
+      <input id="cnic" name="cnic" inputmode="numeric" autocomplete="off" aria-describedby="cnic-hint">
+      <p id="cnic-hint">13 digits, without dashes.</p>
+      <button type="submit">Submit application</button>
+    </form>
+  </main>
+</body>
+</html>

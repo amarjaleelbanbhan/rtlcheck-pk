@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- RTLCheck PK TEST FIXTURE (positive): correctly declared Urdu RTL page with isolated English runs. -->
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ٹیسٹ صفحہ: قابل رسائی اردو صفحہ</title>
+  <link rel="alternate" hreflang="en" href="en-accessible.html">
+  <style>
+    body { font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif; margin: 2rem; line-height: 2.2; color: #1a1a1a; background: #fff; }
+    nav a { margin-inline-end: 1rem; color: #0b57d0; }
+    label { display: block; margin-block: 0.5rem 0.25rem; }
+    button { padding-block: 0.4rem; padding-inline: 1rem; }
+    .note { border-inline-start: 4px solid #555; padding-inline-start: 0.75rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <p><strong>ٹیسٹ صفحہ</strong>: یہ صفحہ جان بوجھ کر درست بنایا گیا ہے۔</p>
+    <nav aria-label="زبان">
+      <a href="en-accessible.html" hreflang="en" lang="en" dir="ltr">English</a>
+    </nav>
+  </header>
+  <main>
+    <h1>شہری خدمت کے لیے درخواست دیں</h1>
+    <p>نیچے دیا گیا فارم مکمل کریں۔ اپنا <bdi lang="en">CNIC</bdi> نمبر درج کریں۔</p>
+    <p class="note">مزید معلومات کے لیے ہیلپ لائن <span dir="ltr">0800-12345</span> پر رابطہ کریں۔</p>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="خدمت کا لوگو" width="40" height="40">
+    <form>
+      <label for="cnic">شناختی کارڈ نمبر</label>
+      <input id="cnic" name="cnic" inputmode="numeric" autocomplete="off" dir="ltr">
+      <button type="submit">درخواست جمع کرائیں</button>
+    </form>
+  </main>
+</body>
+</html>

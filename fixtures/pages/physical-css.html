@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- RTLCheck PK TEST FIXTURE (negative): RTL page using physical left/right CSS. -->
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ٹیسٹ صفحہ: فزیکل سی ایس ایس</title>
+  <style>
+    body { font-family: serif; margin: 2rem; color: #1a1a1a; background: #fff; }
+    .card { margin-left: 2rem; padding-right: 1rem; text-align: left; }
+    .icon { float: right; }
+    .centered { margin: 0 auto; }
+    [dir="rtl"] .card-rtl { margin-left: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ٹیسٹ صفحہ: یہ صفحہ جان بوجھ کر غلط بنایا گیا ہے</h1>
+    <div class="card"><span class="icon">★</span> یہ کارڈ بائیں طرف کا مارجن استعمال کرتا ہے۔</div>
+    <div class="centered">یہ حصہ درمیان میں ہے۔</div>
+    <p style="padding-left: 12px">یہ پیراگراف اندرونی اسٹائل استعمال کرتا ہے۔</p>
+  </main>
+</body>
+</html>
