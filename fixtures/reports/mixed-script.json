@@ -1,0 +1,595 @@
+{
+  "schemaVersion": 1,
+  "reportId": "e608b885-fc4d-4f00-bb3c-4f6a79a6fde6",
+  "tool": {
+    "name": "RTLCheck PK",
+    "version": "0.1.0",
+    "axeVersion": "4.14.1"
+  },
+  "scan": {
+    "method": "fixture-harness",
+    "startedAt": "2026-11-29T10:09:19.967Z",
+    "durationMs": 74
+  },
+  "page": {
+    "url": "http://127.0.0.1:4173/mixed-script.html",
+    "title": "Fixture: mixed-script content",
+    "lang": "en",
+    "dir": null,
+    "computedDir": "ltr",
+    "viewport": {
+      "width": 1280,
+      "height": 720,
+      "devicePixelRatio": 1
+    }
+  },
+  "axe": {
+    "violations": [],
+    "incomplete": [],
+    "passes": [
+      {
+        "ruleId": "aria-hidden-body",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "color-contrast",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "document-title",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "empty-heading",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "heading-order",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "html-has-lang",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "html-lang-valid",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "landmark-main-is-top-level",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "landmark-no-duplicate-main",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "landmark-one-main",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "landmark-unique",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "meta-viewport-large",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "meta-viewport",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "page-has-heading-one",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "region",
+        "nodeCount": 1
+      },
+      {
+        "ruleId": "valid-lang",
+        "nodeCount": 1
+      }
+    ],
+    "inapplicable": [
+      "accesskeys",
+      "area-alt",
+      "aria-allowed-attr",
+      "aria-allowed-role",
+      "aria-braille-equivalent",
+      "aria-command-name",
+      "aria-conditional-attr",
+      "aria-deprecated-role",
+      "aria-dialog-name",
+      "aria-hidden-focus",
+      "aria-input-field-name",
+      "aria-meter-name",
+      "aria-progressbar-name",
+      "aria-prohibited-attr",
+      "aria-required-attr",
+      "aria-required-children",
+      "aria-required-parent",
+      "aria-roles",
+      "aria-tab-name",
+      "aria-text",
+      "aria-toggle-field-name",
+      "aria-tooltip-name",
+      "aria-treeitem-name",
+      "aria-valid-attr-value",
+      "aria-valid-attr",
+      "autocomplete-valid",
+      "avoid-inline-spacing",
+      "blink",
+      "button-name",
+      "bypass",
+      "definition-list",
+      "dlitem",
+      "duplicate-id-aria",
+      "empty-table-header",
+      "form-field-multiple-labels",
+      "frame-focusable-content",
+      "frame-tested",
+      "frame-title-unique",
+      "frame-title",
+      "html-xml-lang-mismatch",
+      "image-alt",
+      "image-redundant-alt",
+      "input-button-name",
+      "input-image-alt",
+      "label-content-name-mismatch",
+      "label-title-only",
+      "label",
+      "landmark-banner-is-top-level",
+      "landmark-contentinfo-is-top-level",
+      "landmark-no-duplicate-banner",
+      "landmark-no-duplicate-contentinfo",
+      "link-in-text-block",
+      "link-name",
+      "list",
+      "listitem",
+      "marquee",
+      "meta-refresh",
+      "nested-interactive",
+      "object-alt",
+      "presentation-role-conflict",
+      "role-img-alt",
+      "scope-attr-valid",
+      "scrollable-region-focusable",
+      "select-name",
+      "server-side-image-map",
+      "skip-link",
+      "summary-name",
+      "svg-img-alt",
+      "tabindex",
+      "table-duplicate-name",
+      "target-size",
+      "td-headers-attr",
+      "th-has-data-cells",
+      "video-caption",
+      "no-autoplay-audio"
+    ]
+  },
+  "custom": [
+    {
+      "id": "rtlcheck:PK-LANG-001:97f8a9ee",
+      "ruleId": "PK-LANG-001",
+      "source": "rtlcheck",
+      "status": "passed",
+      "severity": null,
+      "title": "Document language is declared",
+      "description": "The <html> element must declare the primary language of the page with a syntactically valid BCP 47 tag (e.g. en, en-PK, ur, ur-PK).",
+      "wcag": [
+        "3.1.1"
+      ],
+      "tags": [
+        "basis:wcag",
+        "basis:dnp-draft",
+        "confidence:deterministic"
+      ],
+      "references": [
+        {
+          "label": "WCAG 2.2 SC 3.1.1 Language of Page",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html"
+        },
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        },
+        {
+          "label": "W3C i18n: Declaring language in HTML",
+          "url": "https://www.w3.org/International/questions/qa-html-language-declarations"
+        }
+      ],
+      "nodes": [
+        {
+          "selector": "html"
+        }
+      ],
+      "nodeCount": 1,
+      "evidence": [
+        "<html lang=\"en\"> (primary subtag \"en\")"
+      ],
+      "remediation": "Add a lang attribute to <html>, e.g. <html lang=\"ur\" dir=\"rtl\"> for an Urdu page or <html lang=\"en\"> for an English page.",
+      "manualVerification": "Confirm the declared language matches the main language of the content. Overlaps with axe-core rules html-has-lang and html-lang-valid."
+    },
+    {
+      "id": "rtlcheck:PK-LANG-002:6fd7c00d",
+      "ruleId": "PK-LANG-002",
+      "source": "rtlcheck",
+      "status": "manual",
+      "severity": "moderate",
+      "title": "No Urdu language option detected",
+      "description": "No link, button or hreflang alternate pointing to an Urdu version was found on this page. If this is a general-public service in scope of DNP-G.110 (draft), check whether a language switch exists elsewhere or is icon-only.",
+      "wcag": [],
+      "tags": [
+        "basis:dnp-draft",
+        "basis:heuristic",
+        "confidence:heuristic"
+      ],
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        }
+      ],
+      "nodes": [],
+      "nodeCount": 0,
+      "evidence": [
+        "Page primary language: en. Searched for hreflang=\"ur\" and controls labelled \"اردو\"/\"Urdu\"."
+      ],
+      "remediation": "Provide a visible language switch at the entry point, e.g. <a href=\"/ur/\" lang=\"ur\" hreflang=\"ur\">اردو</a>, and keep the choice across the session.",
+      "manualVerification": "Verify the switch exists on the entry page, works with keyboard and screen reader, persists across the session, and that both versions contain equivalent information (cannot be automated)."
+    },
+    {
+      "id": "rtlcheck:PK-RTL-001:97f8a9ee",
+      "ruleId": "PK-RTL-001",
+      "source": "rtlcheck",
+      "status": "passed",
+      "severity": null,
+      "title": "Document direction matches declared language",
+      "description": "A page whose primary language is written right-to-left (e.g. Urdu) should set dir=\"rtl\" on <html>; an LTR-language page should not be forced to RTL.",
+      "wcag": [],
+      "tags": [
+        "basis:dnp-draft",
+        "basis:heuristic",
+        "confidence:deterministic"
+      ],
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        },
+        {
+          "label": "W3C i18n: Structural markup and right-to-left text in HTML",
+          "url": "https://www.w3.org/International/questions/qa-html-dir"
+        },
+        {
+          "label": "WCAG 2.2 SC 1.3.2 Meaningful Sequence (related)",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html"
+        }
+      ],
+      "nodes": [
+        {
+          "selector": "html"
+        }
+      ],
+      "nodeCount": 1,
+      "evidence": [
+        "<html lang=\"en\" dir=\"(none)\">",
+        "Computed direction: html=ltr, body=ltr"
+      ],
+      "remediation": "Set the base direction in markup, not only in CSS: <html lang=\"ur\" dir=\"rtl\">. Use dir=\"ltr\" (or omit dir) for English pages.",
+      "manualVerification": "Render the page and confirm punctuation, numbers, icons and reading order appear correctly in RTL. A correct dir attribute does not prove correct rendering."
+    },
+    {
+      "id": "rtlcheck:PK-RTL-002:47a2fdb0",
+      "ruleId": "PK-RTL-002",
+      "source": "rtlcheck",
+      "status": "potential",
+      "severity": "moderate",
+      "title": "1 Arabic-script text block(s) rendered left-to-right",
+      "description": "Blocks whose text is predominantly Arabic script (Urdu, Arabic, Persian, …) or that are marked with an RTL language should have an RTL base direction.",
+      "wcag": [],
+      "tags": [
+        "basis:dnp-draft",
+        "basis:heuristic",
+        "confidence:heuristic"
+      ],
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        },
+        {
+          "label": "W3C i18n: Structural markup and right-to-left text in HTML",
+          "url": "https://www.w3.org/International/questions/qa-html-dir"
+        },
+        {
+          "label": "WCAG 2.2 SC 1.3.2 Meaningful Sequence (related)",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html"
+        }
+      ],
+      "nodes": [
+        {
+          "selector": "#unmarked-urdu",
+          "summary": "32 Arabic-script / 0 Latin letters; lang=en; direction ltr. Text: \"درخواست جمع کرانے کی آخری تاریخ قریب ہے۔\""
+        }
+      ],
+      "nodeCount": 1,
+      "evidence": [
+        "1 of 2 Arabic-script text blocks resolve to direction ltr."
+      ],
+      "remediation": "Put dir=\"rtl\" (and the right lang) on the element or a container: <p lang=\"ur\" dir=\"rtl\">…</p>. Avoid using text-align:right as a substitute for direction.",
+      "manualVerification": "Check visually that sentence-final punctuation, parentheses and numbers sit in the correct position."
+    },
+    {
+      "id": "rtlcheck:PK-MIXED-001:468409e7",
+      "ruleId": "PK-MIXED-001",
+      "source": "rtlcheck",
+      "status": "manual",
+      "severity": "minor",
+      "title": "1 mixed-direction text run(s) without isolation",
+      "description": "Text runs that combine Arabic-script and Latin-script words (e.g. an English product name inside an Urdu sentence) can be reordered incorrectly by the Unicode bidi algorithm unless the embedded run is isolated.",
+      "wcag": [],
+      "tags": [
+        "basis:heuristic",
+        "confidence:heuristic"
+      ],
+      "references": [
+        {
+          "label": "W3C i18n: Inline markup and bidirectional text in HTML",
+          "url": "https://www.w3.org/International/articles/inline-bidi-markup/"
+        },
+        {
+          "label": "WCAG 2.2 SC 1.3.2 Meaningful Sequence (related)",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html"
+        }
+      ],
+      "nodes": [
+        {
+          "selector": "#mixed",
+          "summary": "Base direction rtl. Latin run(s) \"NADRA\", \"Smart\", \"Card\" share a text node with Arabic-script text: \"اپنا NADRA Smart Card نمبر یہاں لکھیں۔\""
+        }
+      ],
+      "nodeCount": 1,
+      "evidence": [
+        "1 text node(s) mix Arabic-script and Latin words with no <bdi>, dir attribute or Unicode isolate around the embedded run. Visual check needed: many render correctly."
+      ],
+      "remediation": "Wrap the opposite-direction run in an isolating element: <span dir=\"ltr\" lang=\"en\">Form A-12</span> or <bdi>…</bdi>.",
+      "manualVerification": "Inspect each reported string in the browser: many mixed strings render correctly. Report only those where the order is visibly wrong."
+    },
+    {
+      "id": "rtlcheck:PK-CONTENT-001:843b6cd2",
+      "ruleId": "PK-CONTENT-001",
+      "source": "rtlcheck",
+      "status": "potential",
+      "severity": "moderate",
+      "title": "1 Arabic-script passage(s) not marked with an Arabic-script lang",
+      "description": "These elements contain mostly Arabic-script text, but their effective language (nearest lang attribute) is not an Arabic-script language. Screen readers may read Urdu with an English voice. WCAG 3.1.2 requires marking changes of language (except proper names, technical terms and some other exceptions).",
+      "wcag": [
+        "3.1.2"
+      ],
+      "tags": [
+        "basis:wcag",
+        "basis:dnp-draft",
+        "basis:heuristic",
+        "confidence:heuristic"
+      ],
+      "references": [
+        {
+          "label": "WCAG 2.2 SC 3.1.2 Language of Parts",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html"
+        },
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        },
+        {
+          "label": "W3C i18n: Declaring language in HTML",
+          "url": "https://www.w3.org/International/questions/qa-html-language-declarations"
+        }
+      ],
+      "nodes": [
+        {
+          "selector": "#unmarked-urdu",
+          "summary": "Arabic-script text under lang=en: \"درخواست جمع کرانے کی آخری تاریخ قریب ہے۔\" (contains Urdu-indicative letters)"
+        }
+      ],
+      "nodeCount": 1,
+      "evidence": [
+        "Document lang: en"
+      ],
+      "remediation": "Mark language changes: <span lang=\"ur\">اردو</span> inside English content, <span lang=\"en\">NADRA</span> inside Urdu content where the term is not part of Urdu usage.",
+      "manualVerification": "Decide whether each passage is a different language. Proper names, technical terms and words that have entered Urdu usage do not need lang under SC 3.1.2."
+    },
+    {
+      "id": "rtlcheck:PK-CONTENT-001:908091f9",
+      "ruleId": "PK-CONTENT-001",
+      "source": "rtlcheck",
+      "status": "potential",
+      "severity": "minor",
+      "title": "1 Latin-script passage(s) inside Arabic-script-language content",
+      "description": "These elements contain Latin-script passages of several words while their effective language is an Arabic-script language (e.g. ur). If the passage is English, mark it with lang=\"en\" so assistive technology switches voice.",
+      "wcag": [
+        "3.1.2"
+      ],
+      "tags": [
+        "basis:wcag",
+        "basis:dnp-draft",
+        "basis:heuristic",
+        "confidence:heuristic"
+      ],
+      "references": [
+        {
+          "label": "WCAG 2.2 SC 3.1.2 Language of Parts",
+          "url": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html"
+        },
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        },
+        {
+          "label": "W3C i18n: Declaring language in HTML",
+          "url": "https://www.w3.org/International/questions/qa-html-language-declarations"
+        }
+      ],
+      "nodes": [
+        {
+          "selector": "#ur-with-english",
+          "summary": "7 Latin-script words under lang=ur: \"Please submit the form before the deadline\""
+        }
+      ],
+      "nodeCount": 1,
+      "evidence": [
+        "Threshold: ≥4 Latin words in one text node."
+      ],
+      "remediation": "Mark language changes: <span lang=\"ur\">اردو</span> inside English content, <span lang=\"en\">NADRA</span> inside Urdu content where the term is not part of Urdu usage.",
+      "manualVerification": "Decide whether each passage is a different language. Proper names, technical terms and words that have entered Urdu usage do not need lang under SC 3.1.2."
+    },
+    {
+      "id": "rtlcheck:PK-STYLE-001:107d98df",
+      "ruleId": "PK-STYLE-001",
+      "source": "rtlcheck",
+      "status": "passed",
+      "severity": null,
+      "title": "No asymmetric physical left/right declarations found",
+      "description": "Physical properties (margin-left, padding-right, left:, float:right, text-align:left, border-left…) do not flip for RTL. Logical properties (margin-inline-start, inset-inline-end, text-align:start) do.",
+      "wcag": [],
+      "tags": [
+        "basis:heuristic",
+        "confidence:heuristic"
+      ],
+      "references": [
+        {
+          "label": "CSS Logical Properties and Values Level 1",
+          "url": "https://www.w3.org/TR/css-logical-1/"
+        },
+        {
+          "label": "W3C i18n: Structural markup and right-to-left text in HTML",
+          "url": "https://www.w3.org/International/questions/qa-html-dir"
+        }
+      ],
+      "nodes": [],
+      "nodeCount": 0,
+      "evidence": [
+        "1 stylesheet(s) read, 0 not assessed (cross-origin, not readable by design), 0 element(s) with style attributes checked."
+      ],
+      "remediation": "Replace physical properties with logical ones: margin-left → margin-inline-start, padding-right → padding-inline-end, left → inset-inline-start, text-align:left → text-align:start, float:left → float:inline-start.",
+      "manualVerification": "Many physical declarations are intentional (e.g. symmetric values, icons that must not flip). Check the layout in RTL before changing them."
+    }
+  ],
+  "manualReview": [
+    {
+      "id": "MR-TRANSLATION",
+      "title": "Urdu and English versions are equivalent",
+      "description": "Neither language version should omit information, functionality, warnings, error messages or legal notices available in the other. Translation meaning, plain language and cultural appropriateness need human review.",
+      "basis": "DNP-G.110 draft §7.1",
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        }
+      ]
+    },
+    {
+      "id": "MR-LANG-SWITCH",
+      "title": "Language choice at entry point persists",
+      "description": "Language selection should be available at the service entry point and remain persistent across the session.",
+      "basis": "DNP-G.110 draft §7.1",
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        }
+      ]
+    },
+    {
+      "id": "MR-RTL-RENDER",
+      "title": "RTL rendering checked in three browsers",
+      "description": "Urdu text and custom components should render correctly in RTL in at least a Chromium-based browser, Firefox and Safari (where applicable).",
+      "basis": "DNP-G.110 draft §7.1",
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        },
+        {
+          "label": "W3C i18n: Structural markup and right-to-left text in HTML",
+          "url": "https://www.w3.org/International/questions/qa-html-dir"
+        }
+      ]
+    },
+    {
+      "id": "MR-PLAIN-LANGUAGE",
+      "title": "Plain language in Urdu and English",
+      "description": "Citizen-facing content should be clear, direct and task-focused; avoid long sentences, unexplained abbreviations and bureaucratic wording.",
+      "basis": "DNP-G.110 draft §7.2",
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        }
+      ]
+    },
+    {
+      "id": "MR-KEYBOARD",
+      "title": "Keyboard-only operation of critical journeys",
+      "description": "Complete each critical journey without a mouse. Check logical tab order (including in RTL), visible focus and no keyboard traps.",
+      "basis": "WCAG 2.2 SC 2.1.1, 2.1.2, 2.4.3, 2.4.7; DNP-G.110 draft §8, §9",
+      "references": [
+        {
+          "label": "WCAG 2.2 (W3C Recommendation)",
+          "url": "https://www.w3.org/TR/WCAG22/"
+        },
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        }
+      ]
+    },
+    {
+      "id": "MR-SCREEN-READER",
+      "title": "Screen reader test with Urdu and English content",
+      "description": "Use a screen reader with an Urdu-capable voice. Confirm language switching, reading order of mixed text, and that names, roles and states are announced.",
+      "basis": "WCAG 2.2 SC 1.3.1, 3.1.2, 4.1.2; DNP-G.110 draft §8",
+      "references": [
+        {
+          "label": "WCAG 2.2 (W3C Recommendation)",
+          "url": "https://www.w3.org/TR/WCAG22/"
+        },
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        }
+      ]
+    },
+    {
+      "id": "MR-ZOOM-REFLOW",
+      "title": "Zoom, reflow and text spacing",
+      "description": "Check 200% text resize, 320 CSS px reflow and text-spacing overrides, including Nastaliq text which needs more line height.",
+      "basis": "WCAG 2.2 SC 1.4.4, 1.4.10, 1.4.12",
+      "references": [
+        {
+          "label": "WCAG 2.2 (W3C Recommendation)",
+          "url": "https://www.w3.org/TR/WCAG22/"
+        }
+      ]
+    },
+    {
+      "id": "MR-LOW-BANDWIDTH",
+      "title": "Low-end device and constrained network",
+      "description": "Test on supported low-end devices and slow networks. Critical information must not depend solely on large media, animation or fast connections.",
+      "basis": "DNP-G.110 draft §7.3",
+      "references": [
+        {
+          "label": "DNP-G.110 STD v1.0 §7.1 (Public Comment Draft)",
+          "url": "https://standards.dnp.gov.pk/DNP-G-110"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Automated checks find only a subset of accessibility barriers. This report is not a WCAG 2.2 conformance claim or a DNP-G.110 conformity declaration."
+  ]
+}

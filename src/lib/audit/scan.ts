@@ -71,9 +71,17 @@ export async function runScan({ axe, doc, method }: ScanOptions): Promise<Report
     notes: [
       "Automated checks find only a subset of accessibility barriers. This report is not a WCAG 2.2 conformance claim or a DNP-G.110 conformity declaration.",
       ...custom.notes,
+      ...frameNote(doc),
     ],
   };
 
   // Validate our own output before it leaves the page.
   return reportSchema.parse(report);
+}
+
+function frameNote(doc: Document): string[] {
+  const n = doc.querySelectorAll("iframe, frame").length;
+  return n > 0
+    ? [`Page contains ${n} iframe(s). Only the top-level document was scanned; frame content was not assessed.`]
+    : [];
 }
