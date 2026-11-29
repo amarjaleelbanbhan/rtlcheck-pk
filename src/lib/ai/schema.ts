@@ -62,16 +62,31 @@ export const explainResponseSchema = z.object({
 });
 export type ExplainResponse = z.infer<typeof explainResponseSchema>;
 
-export type ExplainErrorCode =
-  | "ai_not_configured"
-  | "auth_required"
-  | "auth_not_configured"
-  | "bad_request"
-  | "payload_too_large"
+/** Errors from Google's API, mapped to fixed messages. */
+export type GeminiErrorCode =
+  | "invalid_api_key"
+  | "permission_denied"
+  | "model_not_found"
+  | "quota_exceeded"
   | "rate_limited"
-  | "upstream_rate_limited"
+  | "upstream_unavailable"
+  | "network_error"
+  | "region_unsupported"
   | "invalid_model_response"
   | "upstream_error";
+
+export type ExplainErrorCode =
+  | GeminiErrorCode
+  | "missing_api_key"
+  | "auth_required"
+  | "bad_request"
+  | "payload_too_large"
+  | "too_many_requests";
+
+/** HTTP header carrying the user's own Gemini key (BYOK). Never a URL parameter. */
+export const GEMINI_KEY_HEADER = "x-gemini-api-key";
+
+export const testKeyResponseSchema = z.object({ ok: z.literal(true), model: z.string().max(100) });
 
 export interface ExplainErrorBody {
   error: ExplainErrorCode;

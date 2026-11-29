@@ -52,7 +52,7 @@ See [docs/RESEARCH_AND_DIFFERENTIATION.md](docs/RESEARCH_AND_DIFFERENTIATION.md)
 - Labels distinguish **Extension scan** from **TEST FIXTURE**, and **This browser only**
   from **Firebase**. The app never claims it scanned anything itself.
 - Export JSON, and Print / save as PDF (print stylesheet includes full finding details).
-- Optional **Gemini explanation** in English, Urdu or both. It requires consent and is
+- Optional **Gemini explanation** in English, Urdu or both, using **each user's own Gemini API key** (BYOK). It requires consent and is
   limited to the deterministic finding. A non-AI explanation is always shown.
 - Optional **Firebase**: anonymous guest session, Google sign-in (upgrades the guest), and
   Firestore history under `users/{uid}/reports/{reportId}`.
@@ -70,7 +70,7 @@ Chrome tab ──click──► popup ──executeScript──► scanner.js (a
                          ▼
              export file / copy ──► Dashboard (Next.js) ──► IndexedDB (local)
                                          │                  └─opt-in─► Firestore users/{uid}/reports
-                                         └─ consent + ID token ─► /api/explain ─► Gemini (server key)
+                                         └─ consent + user's own key (header) ─► /api/explain ─► Gemini
 ```
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Security: [docs/SECURITY.md](docs/SECURITY.md) · Tests: [docs/TESTING.md](docs/TESTING.md)
@@ -86,7 +86,7 @@ Vitest 5 · Playwright 1.65 + @axe-core/playwright · Vercel.
 
 - Node.js ≥ 20.9 (developed on 22.23) and npm 10
 - Chrome or Chromium ≥ 120
-- Optional: a Firebase project (Spark plan), a Gemini API key (free tier), and a Vercel account
+- Optional: a Firebase project (Spark plan) and a Vercel account. Each user who wants AI explanations brings their own Gemini API key.
 
 ## 6. Installation and local development
 
@@ -141,7 +141,7 @@ Notes:
 | Firebase | Create a project, register a Web app | 4 `NEXT_PUBLIC_FIREBASE_*` values |
 | Firebase Auth | Enable **Anonymous** (required) and **Google** (optional); add the Vercel domain to Authorized domains | Console settings |
 | Firestore | Create a database (production mode) and publish `firebase/firestore.rules` | Rules |
-| Gemini | Create an API key in AI Studio; check your free-tier limits there | `GEMINI_API_KEY` (server-only) |
+| Gemini | Nothing to deploy. Each user adds their own key in **Settings** (BYOK). Optionally set the model | `GEMINI_MODEL` (optional, not secret) |
 | Vercel | Import the GitHub repo (Next.js preset) | — |
 | Vercel environment | Add the variables below for Production (and Preview if wanted) | Env vars |
 | Chrome | Load the unpacked extension | `dist/extension` or ZIP |
@@ -154,9 +154,9 @@ Notes:
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Optional | Public | same, `authDomain` |
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Optional, but **required for AI** (token verification) | Public | same, `projectId` |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Optional | Public | same, `appId` |
-| `GEMINI_API_KEY` | Optional (enables AI) | **Server-only secret** | https://aistudio.google.com/apikey |
-| `GEMINI_MODEL` | Optional | Server | Default `gemini-3.5-flash-lite` |
-| `ALLOW_UNAUTHENTICATED_AI` | Optional, dev only | Server | `true` lets local dev call AI without Firebase; ignored in production |
+| `GEMINI_MODEL` | Optional | Server (not secret) | Default `gemini-3.5-flash-lite` |
+
+There is **no `GEMINI_API_KEY`**. Do not add one to Vercel: the app ignores it and has no shared-key fallback.
 | `RTLCHECK_DASHBOARD_URL` | Optional | Build time | Popup "Open dashboard" target |
 
 The Firebase web config values are identifiers, not secrets. Access is enforced by the
@@ -193,18 +193,51 @@ changing them**.
    The rules allow each user to read, create and delete only `users/{their uid}/reports/*`,
    check every field and its size, deny updates, and deny everything else.
 
-## 10. Gemini setup
+## 10. Gemini: bring your own key (BYOK)
 
-1. Open https://aistudio.google.com/apikey → **Create API key** (in a new or existing Google Cloud project).
-2. Set `GEMINI_API_KEY` in `.env.local` and in Vercel, for **server** use only. Never use a `NEXT_PUBLIC_` name for it.
-3. Model: the default is `gemini-3.5-flash-lite`, which was verified on Google's model and pricing pages on
-   2026-11-29 as stable with free-tier access. To change it, set `GEMINI_MODEL`. Check current models at
-   https://ai.google.dev/gemini-api/docs/models and your limits in AI Studio. Free-tier limits are
-   per project and the daily quota resets at midnight Pacific time.
-4. Free-tier data use: Google may use free-tier prompts and responses to improve its
-   products, and human reviewers may read them. The app shows this before asking for consent.
-   Free-tier apps may not serve users in the EEA, Switzerland or the UK; use a paid key there.
-5. Production AI also requires Firebase Auth. Every request must carry a Firebase ID token.
+**What BYOK means.** RTLCheck PK has no application-wide Gemini key. Each person who wants AI explanations
+enters their own Google Gemini API key. Their requests run on their own Google project and count against
+their own quota and billing. The project owner pays nothing for other users' Gemini use. Nothing else needs
+a key: the scanner, import, reports, export and built-in explanations all work without one.
+
+**Create a key.** Open https://aistudio.google.com/apikey → **Create API key**. This creates or uses a Google
+Cloud project you own. Free-tier rate limits are per project and visible in AI Studio; the daily quota resets
+at midnight Pacific time. Free-tier apps may not serve users in the EEA, Switzerland or the UK; use a paid key there.
+
+**Configure it.** Go to **Settings → Gemini API key**:
+- Paste the key. It is masked by default; use the eye button to show or hide it. Click **Save key**.
+- **Test connection** sends one minimal real request (“Reply with OK”, at most 5 output tokens) to the
+  configured model with your key. "Connected" appears only if Google accepts it. Errors name the cause: invalid
+  key, permission denied (API not enabled or key restricted), model not available, quota exhausted, rate
+  limited, Gemini unavailable, network failure or timeout, or region not supported.
+- **Replace key** and **Remove key** take effect immediately. The model in use is shown; the server sets it
+  with `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, verified 2026-11-29).
+
+**Where the key is stored.**
+- In the browser tab's `sessionStorage` only. It survives navigation and reloads, and the browser discards it
+  when the tab or browser session ends.
+- It is never saved to Firestore, your Firebase profile, IndexedDB, localStorage, reports, exports or URLs.
+- `sessionStorage` is **not encrypted**. Any script running on this origin can read it, so an XSS bug in the
+  app would expose it. Use a key you can revoke, restrict it in Google Cloud if you can, and remove it when done.
+
+**Temporary server-side handling (disclosure).** Google's API must be called from a server, so the key goes over
+HTTPS to RTLCheck PK's own server (on Vercel) in an `X-Gemini-Api-Key` request header. This happens only when
+you click Test connection or Explain. The server:
+1. checks your Firebase ID token if Firebase is configured, and applies a per-user (or per-IP) rate limit;
+2. reads the key from the header, creates a Gemini client for this one request, and calls Google;
+3. returns a validated result with `Cache-Control: no-store`. The key goes out of scope when the request ends;
+   it is not stored, cached or logged by the app, and error messages never repeat it or Google's raw error text.
+
+Hosting infrastructure (Vercel) terminates TLS and processes the request in transit; the app does not log
+request headers.
+
+**What goes to Google.** Your key, plus one finding: rule ID, status, severity, title, description, WCAG
+numbers, remediation, up to 5 selectors and evidence snippets, and the page `lang`/`dir`. No URL, page title,
+cookies, form values or full page content. The finding page shows the exact JSON before you send it.
+Google may use free-tier content to improve its products, and human reviewers may read it; the app asks for
+consent first.
+
+**Remove the key.** Settings → **Remove key**, or close the tab. To revoke it everywhere, delete it in AI Studio.
 
 ## 11. Vercel deployment
 
@@ -220,7 +253,7 @@ CLI alternative (already authenticated on this machine):
 
 ```bash
 vercel link
-vercel env add GEMINI_API_KEY production      # repeat for each variable
+vercel env add NEXT_PUBLIC_FIREBASE_PROJECT_ID production   # repeat for each variable
 vercel --prod
 ```
 
@@ -234,9 +267,11 @@ Run these against the live URL:
 - [ ] Invalid JSON and a file over 2 MB are rejected with a message.
 - [ ] Header badge reads "Firebase connected"; Settings shows a guest session.
 - [ ] **Save to Firebase** on a report; it appears in History under Firebase. Open it in a different browser after Google sign-in.
+- [ ] Settings → add your own Gemini key → **Test connection** shows "Connected". A wrong key shows "Google rejected this API key".
 - [ ] Explain with Gemini works in English and Urdu. Revoke consent in Settings and confirm it asks again.
-- [ ] `curl -X POST https://<app>/api/explain -H 'content-type: application/json' -d '{}'` returns 401 (`auth_required`).
-- [ ] `GET /api/explain` shows `aiConfigured: true` and no key.
+- [ ] Remove the key: the finding page shows "Add your own Gemini API key in Settings to enable AI explanations."
+- [ ] `curl -X POST https://<app>/api/explain -H 'content-type: application/json' -d '{}'` without a key returns 401 (Firebase configured) or 400 `missing_api_key`.
+- [ ] `GET /api/explain` returns `{"byok":true,"model":…,"authRequired":true}` and no key.
 - [ ] Unauthorized Firestore access is denied. In Firebase console → Firestore → Rules → **Rules Playground**:
       `get` on `/users/uidA/reports/abcdefgh-1` while authenticated as `uidB` → **denied**; unauthenticated → **denied**;
       `update` as the owner → **denied**; `get` as `uidA` → allowed.
@@ -248,7 +283,8 @@ Run these against the live URL:
 - Script detection cannot tell Urdu from other Arabic-script languages. Urdu-indicative letters also occur in Pashto, Sindhi and Punjabi.
 - PK-STYLE-001 lists declarations; it does not check whether they apply to rendered elements. Cross-origin stylesheets are not read.
 - Translation completeness, equivalence and plain language cannot be assessed automatically and are never claimed.
-- The rate limit is in memory, per serverless instance. The Gemini project quota is the real upper bound.
+- The server rate limit is in memory, per serverless instance (best effort). Each user's own Gemini quota is enforced by Google.
+- The BYOK key sits unencrypted in `sessionStorage` and passes through the app's server for each AI request (see §10).
 - The CSP has no nonce-based `script-src`; framing, plugins, `<base>` and form targets are locked down.
 - Firestore rules are not emulator-tested, because Java was unavailable here. Verify them in production (§12).
 - Signing out starts a new guest session automatically. Guest-only Firebase reports stay with the old anonymous uid.
@@ -279,7 +315,7 @@ Run these against the live URL:
 2. Click the extension icon → **Scan current page**. You see real axe-core and PK rule results.
 3. **Export JSON**, then on the dashboard choose **Import**.
 4. Open "RTL language "ur" declared but document is LTR". Read the evidence and fix.
-5. Optional: give consent, then **Explain with Gemini** (Urdu).
+5. Optional: add your own key in Settings, give consent, then **Explain with Gemini** (Urdu).
 6. **Save to Firebase**, then **Print / save PDF**.
 7. Compare with `ur-accessible.html`, which shows no PK failures, to see where false positives are and are not raised.
 

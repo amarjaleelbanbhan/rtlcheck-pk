@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useGeminiKey } from "@/lib/ai/key-store";
 import { useAuth } from "./providers";
 
 interface AiStatus {
-  aiConfigured: boolean;
-  model: string | null;
+  byok: boolean;
+  model: string;
   authRequired: boolean;
-  authConfigured: boolean;
 }
 
 export function SetupStatus() {
   const { configured, status, user, error } = useAuth();
   const [ai, setAi] = useState<AiStatus | null>(null);
   const [aiErr, setAiErr] = useState(false);
+  const key = useGeminiKey();
 
   useEffect(() => {
     fetch("/api/explain", { cache: "no-store" })
@@ -26,7 +27,7 @@ export function SetupStatus() {
   const firebase = !configured
     ? "Not configured — local-only mode. Reports stay in this browser."
     : status === "signed-in"
-      ? `Connected (${user?.isAnonymous ? "guest session" : user?.email ?? "signed in"}).`
+      ? `Connected (${user?.isAnonymous ? "guest session" : (user?.email ?? "signed in")}).`
       : status === "error"
         ? `Error: ${error}`
         : "Connecting…";
@@ -34,9 +35,9 @@ export function SetupStatus() {
     ? "Status unavailable."
     : !ai
       ? "Checking…"
-      : ai.aiConfigured
-        ? `Configured (${ai.model}).${ai.authRequired && !ai.authConfigured ? " Requires Firebase Auth, which is not configured." : ""}`
-        : "Not configured — built-in explanations only.";
+      : key
+        ? `Your key is set for this session (model ${ai.model}).`
+        : "No key. Add your own Gemini key in Settings to enable AI explanations.";
 
   return (
     <dl className="grid gap-3 text-sm">
@@ -46,7 +47,12 @@ export function SetupStatus() {
       </div>
       <div>
         <dt className="font-medium">Gemini (AI explanations)</dt>
-        <dd className="text-muted">{gemini}</dd>
+        <dd className="text-muted">
+          {gemini}{" "}
+          <Link href="/settings#gemini" className="underline">
+            Settings
+          </Link>
+        </dd>
       </div>
       <div>
         <dt className="font-medium">Chrome extension</dt>

@@ -10,7 +10,13 @@ const securityHeaders = [
     // directives still block framing, plugins, base-tag hijacking and
     // cross-origin form posts.
     key: "Content-Security-Policy",
-    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    // connect-src limits where page script can send data (fetch/XHR/WebSocket),
+    // so an XSS could not exfiltrate the session Gemini key to arbitrary hosts.
+    // Allowed: this origin, Firebase Auth/Firestore (*.googleapis.com) and the
+    // Firebase auth domain.
+    value:
+      "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; " +
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com",
   },
 ];
 

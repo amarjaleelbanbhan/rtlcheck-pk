@@ -26,25 +26,57 @@
 - Nothing from a report or from Gemini is rendered as HTML. The only
   `dangerouslySetInnerHTML` is the constant theme boot script in `layout.tsx`.
 - Headers: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none';
-  object-src 'none'; base-uri 'self'; form-action 'self'`, `nosniff`, a strict referrer policy
+  object-src 'none'; base-uri 'self'; form-action 'self'; connect-src …` (see the BYOK section), `nosniff`, a strict referrer policy
   and a Permissions-Policy. There is no nonce-based `script-src` (see Known limitations).
 
-## Gemini endpoint (`POST /api/explain`)
+## Gemini (BYOK: bring your own key)
 
-- `GEMINI_API_KEY` is server-only and never `NEXT_PUBLIC_`.
-- A request needs a valid Firebase ID token (anonymous or Google). `ALLOW_UNAUTHENTICATED_AI=true`
-  is honoured only when `NODE_ENV !== "production"`.
-- The body is capped at 16 KB and checked by a strict Zod schema. `consent: true` is required
-  and unknown keys are rejected. The request never contains a URL, title or report ID.
-- Rate limit: 6 requests/minute and 100/day per user. The limiter is in memory, so on
-  serverless it applies per instance (best effort).
-- The prompt marks finding data as untrusted and tells the model not to follow
-  instructions in it, not to change the status, not to cite criteria outside the
-  finding, and not to claim compliance.
-- Output is parsed as JSON and validated with Zod on the server and again in the browser.
-  `<script` and `on*=` are neutralised in code examples. Code is shown as text.
-- Gemini 429 becomes `upstream_rate_limited`. Invalid output becomes `invalid_model_response`.
-  The UI keeps the deterministic explanation in every case.
+There is no application-wide Gemini key. `GEMINI_API_KEY` is not read anywhere; a test asserts it is ignored.
+
+**Client**
+- `src/lib/ai/key-store.ts` keeps the user's key in `sessionStorage` (`rtlcheck-pk:gemini-api-key`). It survives
+  reloads in the tab and is discarded when the session ends. It is never written to localStorage, IndexedDB,
+  Firestore, reports, exports or URLs; unit and E2E tests check each of these.
+- The UI masks the key (password input, last 4 characters in status), with a show/hide toggle and immediate Remove.
+- Not encrypted: any script on the origin can read it. XSS on this site would expose it. Mitigations: no
+  `innerHTML` of untrusted data, `frame-ancestors 'none'`, and the key is not persisted across sessions.
+
+**Transport and server** (`src/lib/server/byok.ts`, `api/explain`, `api/gemini/test`)
+- The key is sent over HTTPS in the `X-Gemini-Api-Key` header, never in a query string or body. The body schema
+  is strict and rejects an `apiKey` field.
+- Order of checks: client IP, then identity (Firebase ID token when Firebase is configured, otherwise the IP),
+  then rate limits, then a key shape check (`^[A-Za-z0-9_-]{20,200}$`, which also blocks header injection), then
+  body validation.
+  - Client IP comes from `x-real-ip` (set by Vercel), else the **rightmost** `x-forwarded-for` hop. On Vercel a
+    missing IP fails closed with 400.
+  - Limits apply **per identity and per IP**, so minting new anonymous Firebase uids does not reset them.
+    explain: 6/min and 100/day per user, 20/min and 300/day per IP. Key test: 5/min and 50/day per user,
+    10/min and 60/day per IP. The limiter is in memory, per instance, with a hard cap of 10 000 tracked keys
+    (oldest evicted first).
+  - The body is read as a stream and aborted past 16 KB, whatever `content-length` claims.
+- A new `GoogleGenAI({ apiKey })` is built inside each request. There is no module-level client or cache, so a
+  key cannot be reused for another user (tested with two keys and a keyless third request).
+- Google errors are mapped to fixed messages (`invalid_api_key`, `permission_denied`, `model_not_found`,
+  `quota_exceeded`, `rate_limited`, `upstream_unavailable`, `network_error`, `region_unsupported`). Upstream text
+  is never returned, because it could echo the key. Logs contain only the error class name; tests capture all
+  console output and assert no key appears.
+- All responses send `Cache-Control: no-store, private` and `Vary: authorization`.
+- CSP `connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com` limits where page
+  script can send data, so an XSS could not `fetch` the session key to an arbitrary host. It is not a full
+  defence: there is no nonce-based `script-src`, and Google hosts are allowed.
+- Residual risk: the key exists in server memory for the duration of one request, and the hosting provider
+  terminates TLS. The app cannot control provider-level request logging; Vercel does not log request headers
+  by default.
+
+**Independent review (29 Nov 2026).** A separate read-only review of the BYOK diff found no critical issues.
+It reported 4 medium risks: spoofable/shared IP rate-limit identity, anonymous-uid churn bypassing limits,
+unbounded limiter memory, and buffered body read before the size check. It also flagged the missing CSP
+`connect-src`, plus 2 nits (`Vary` header; inconsistent statuses and over-broad network-error mapping). All were fixed
+as described above, with regression tests in `tests/unit/ai.test.ts`.
+
+**Prompt and output.** Finding data is marked untrusted. The model may not change statuses, invent findings,
+cite criteria outside the finding, or claim compliance. Output is validated by Zod on the server and in the
+browser, `<script`/`on*=` are neutralised in code examples, and everything is rendered as text.
 
 ## Firestore
 

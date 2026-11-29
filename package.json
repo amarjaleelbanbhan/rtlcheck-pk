@@ -15,7 +15,7 @@
     "package:extension": "node scripts/build-extension.mjs && node scripts/package-extension.mjs",
     "fixtures:serve": "node scripts/serve-fixtures.mjs",
     "test:extension": "node scripts/build-extension.mjs && node scripts/build-extension.mjs --test && E2E_SKIP_WEB=1 playwright test --project=scanner --project=extension",
-    "test:e2e": "npm run build && playwright test --project=web",
+    "test:e2e": "NEXT_PUBLIC_FIREBASE_API_KEY= NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN= NEXT_PUBLIC_FIREBASE_PROJECT_ID= NEXT_PUBLIC_FIREBASE_APP_ID= npm run build && NEXT_PUBLIC_FIREBASE_API_KEY= NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN= NEXT_PUBLIC_FIREBASE_PROJECT_ID= NEXT_PUBLIC_FIREBASE_APP_ID= playwright test --project=web",
     "test:all": "npm run lint && npm run typecheck && npm run test && npm run test:extension && npm run test:e2e"
   },
   "dependencies": {

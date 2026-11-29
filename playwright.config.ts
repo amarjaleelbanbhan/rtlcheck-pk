@@ -27,10 +27,13 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 120_000,
       env: {
-        // Run the web tests in local-only mode with no Gemini key, so they
-        // exercise the documented fallbacks. Real keys are never needed here.
+        // Local-only mode (test:e2e also builds with these blank, since
+        // NEXT_PUBLIC_* are inlined at build time). Gemini is BYOK and mocked
+        // in the browser tests; no real key is used.
         NEXT_PUBLIC_FIREBASE_API_KEY: "",
-        GEMINI_API_KEY: "",
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "",
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: "",
+        NEXT_PUBLIC_FIREBASE_APP_ID: "",
       },
     }]),
   ],

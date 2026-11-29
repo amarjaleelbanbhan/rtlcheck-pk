@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { AiLanguage } from "@/lib/ai/schema";
 import { updateSettings, useSettings, type Settings } from "@/lib/settings";
 import { clearLocal } from "@/lib/storage/local";
+import { GeminiKeySettings } from "./gemini-key-settings";
 import { useAuth } from "./providers";
 import { Button, Notice, Panel } from "./ui";
 
@@ -40,12 +41,19 @@ export function SettingsView() {
       <div aria-live="polite">{msg && <Notice tone={msg.tone}>{msg.text}</Notice>}</div>
 
       <div className="grid gap-6 md:grid-cols-2">
+        <GeminiKeySettings />
         <Panel title="Appearance" id="appearance">
           <fieldset className="space-y-2">
             <legend className="mb-2 text-sm text-muted">Theme</legend>
             {(["system", "light", "dark"] as Settings["theme"][]).map((t) => (
               <label key={t} className={radio}>
-                <input type="radio" name="theme" value={t} checked={s.theme === t} onChange={() => updateSettings({ theme: t })} />
+                <input
+                  type="radio"
+                  name="theme"
+                  value={t}
+                  checked={s.theme === t}
+                  onChange={() => updateSettings({ theme: t })}
+                />
                 {t === "system" ? "Match system" : t[0].toUpperCase() + t.slice(1)}
               </label>
             ))}
@@ -63,7 +71,13 @@ export function SettingsView() {
               ] as [AiLanguage, string][]
             ).map(([v, l]) => (
               <label key={v} className={radio}>
-                <input type="radio" name="ai-lang" value={v} checked={s.aiLanguage === v} onChange={() => updateSettings({ aiLanguage: v })} />
+                <input
+                  type="radio"
+                  name="ai-lang"
+                  value={v}
+                  checked={s.aiLanguage === v}
+                  onChange={() => updateSettings({ aiLanguage: v })}
+                />
                 {l}
               </label>
             ))}
@@ -73,16 +87,18 @@ export function SettingsView() {
         <Panel title="Privacy and AI consent" id="privacy">
           <div className="space-y-3 text-sm">
             <p>
-              Gemini is used only when you click <em>Explain with Gemini</em> on a finding. The request contains that finding&apos;s rule,
-              status, text, up to 5 selectors/evidence snippets and the page lang/dir — never the URL, title, cookies, form values or
-              page content.
+              Gemini is used only when you click <em>Explain with Gemini</em> on a finding. The request contains that
+              finding&apos;s rule, status, text, up to 5 selectors/evidence snippets and the page lang/dir — never the URL, title,
+              cookies, form values or page content.
             </p>
             <p className="text-muted">
-              Free-tier Gemini API: Google states submitted content and responses are used to improve its products and may be read by
-              human reviewers. Paid-tier terms differ. RTLCheck PK itself stores no AI requests.
+              Free-tier Gemini API: Google states submitted content and responses are used to improve its products and may be read
+              by human reviewers. Paid-tier terms differ. Requests use your own key and quota. RTLCheck PK itself stores no AI
+              requests and no key.
             </p>
             <p>
-              Status: <strong>{s.aiConsentAt ? `consent given ${new Date(s.aiConsentAt).toLocaleString()}` : "no consent"}</strong>
+              Status:{" "}
+              <strong>{s.aiConsentAt ? `consent given ${new Date(s.aiConsentAt).toLocaleString()}` : "no consent"}</strong>
             </p>
             {s.aiConsentAt ? (
               <Button variant="danger" onClick={() => updateSettings({ aiConsentAt: null })}>

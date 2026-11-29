@@ -5,15 +5,16 @@ import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { fallbackExplanation } from "@/lib/ai/fallback";
 import { buildExplainRequest } from "@/lib/ai/request";
-import { explainResponseSchema, type AiLanguage, type ExplainErrorBody, type ExplainResponse } from "@/lib/ai/schema";
+import { byokHeaders, errorMessage } from "@/lib/ai/client";
+import { useGeminiKey } from "@/lib/ai/key-store";
+import { explainResponseSchema, type AiLanguage, type ExplainResponse } from "@/lib/ai/schema";
 import type { Finding, Report } from "@/lib/audit/schema";
 import { updateSettings, useSettings } from "@/lib/settings";
-import { useAuth } from "./providers";
 import { Button, Notice, Panel, Field } from "./ui";
 
 export function AiPanel({ report, finding }: { report: Report; finding: Finding }) {
   const settings = useSettings();
-  const { configured: fbConfigured } = useAuth();
+  const apiKey = useGeminiKey();
   const [language, setLanguage] = useState<AiLanguage>(settings.aiLanguage);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,21 +25,20 @@ export function AiPanel({ report, finding }: { report: Report; finding: Finding 
   const consented = !!settings.aiConsentAt;
 
   async function explain() {
+    if (!apiKey) return;
     setBusy(true);
     setError(null);
     setResult(null);
     try {
-      const headers: Record<string, string> = { "content-type": "application/json" };
-      if (fbConfigured) {
-        const { idToken } = await import("@/lib/firebase/client");
-        const token = await idToken();
-        if (token) headers.authorization = `Bearer ${token}`;
-      }
-      const res = await fetch("/api/explain", { method: "POST", headers, body: JSON.stringify(payload) });
+      const res = await fetch("/api/explain", {
+        method: "POST",
+        headers: await byokHeaders(apiKey),
+        body: JSON.stringify(payload),
+        cache: "no-store",
+      });
       const body: unknown = await res.json().catch(() => null);
       if (!res.ok) {
-        const e = body as Partial<ExplainErrorBody> | null;
-        setError(e?.message ?? `Request failed (HTTP ${res.status}).`);
+        setError(errorMessage(body, res.status));
         return;
       }
       const parsed = explainResponseSchema.safeParse(body);
@@ -72,12 +72,20 @@ export function AiPanel({ report, finding }: { report: Report; finding: Finding 
             <Sparkles size={14} aria-hidden="true" /> Gemini explanation (optional)
           </h3>
 
-          {!consented ? (
+          {!apiKey ? (
+            <Notice>
+              Add your own Gemini API key in Settings to enable AI explanations.{" "}
+              <Link href="/settings#gemini" className="underline">
+                Open Settings
+              </Link>
+            </Notice>
+          ) : !consented ? (
             <div className="space-y-3 text-sm">
               <Notice tone="warn">
                 <p>
                   This sends the finding below (rule, status, description, up to 5 selectors and evidence snippets, page lang/dir)
-                  to Google&apos;s Gemini API. <strong>No URL, title, cookies, form values or full page content are sent.</strong>
+                  to Google&apos;s Gemini API using your own key and quota.{" "}
+                  <strong>No URL, title, cookies, form values or full page content are sent.</strong>
                 </p>
                 <p className="mt-1">
                   On the free tier, Google states it uses submitted content and responses to improve its products and that human

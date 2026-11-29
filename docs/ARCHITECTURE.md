@@ -10,7 +10,7 @@
 │   axe-core 4.14 + PK rules   │             │ /report /report/finding  (client render)  │
 │   → Report v1 (Zod-checked)  │             │      │ consent + Firebase ID token         │
 └──────────────────────────────┘             │      ▼                                    │
-                                             │ POST /api/explain ──► Gemini (server key) │
+                                             │ POST /api/explain ──► Gemini (user's key)│
                                              └──────────────────────────────────────────┘
 ```
 
@@ -23,7 +23,7 @@
 | `extension/static/` | Popup HTML/CSS and icons |
 | `scripts/` | Extension build/package, fixture server, `prepare-public.mjs` (runs before `next build`) |
 | `src/app/` | Pages and `api/explain/route.ts` |
-| `src/lib/ai/` | Gemini client (server), request/response schemas, deterministic fallback |
+| `src/lib/ai/` | Gemini client (server, per-request user key), BYOK session key store (`key-store.ts`), request/response schemas, deterministic fallback |
 | `src/lib/firebase/` | Client SDK init, auth helpers, Firestore report CRUD |
 | `src/lib/storage/local.ts` | IndexedDB store, re-validates on every read |
 | `src/lib/server/` | ID-token verification, in-memory rate limiter |
@@ -45,6 +45,8 @@ app, so both validate against the same schema.
 - **Immutable cloud reports.** The rules deny update. Re-saving means delete then create.
 - **ID-token verification with project ID only.** firebase-admin checks Google's public keys,
   so no service-account secret is needed.
+- **BYOK Gemini.** There is no shared key. The user's key lives in `sessionStorage`. It is sent in the
+  `X-Gemini-Api-Key` header to `/api/explain` or `/api/gemini/test`, which build a Gemini client for that one request.
 - **Extension permissions:** `activeTab` + `scripting`. No host permissions, no content scripts,
   no background worker in production.
 

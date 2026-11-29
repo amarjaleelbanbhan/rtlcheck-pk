@@ -29,8 +29,8 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
   const errors = (page as unknown as { __errors: string[] }).__errors.filter(
-    // Expected: the deliberate 503 from /api/explain when Gemini is not configured.
-    (e) => !/503|Service Unavailable/.test(e),
+    // Expected: deliberate error responses (mocked Gemini failures) logged by Chromium as resource errors.
+    (e) => !/^Failed to load resource: the server responded with a status of (400|429)\b/.test(e),
   );
   expect(errors).toEqual([]);
 });
@@ -49,7 +49,7 @@ test("dashboard shows local-only mode and AI not configured", async ({ page }) =
   await page.goto("/dashboard");
   await expect(page.getByText("Local-only mode").first()).toBeVisible();
   await expect(page.getByText("Not configured — local-only mode")).toBeVisible();
-  await expect(page.getByText("Not configured — built-in explanations only.")).toBeVisible();
+  await expect(page.getByText("No key. Add your own Gemini key in Settings to enable AI explanations.")).toBeVisible();
   await expectNoSeriousA11y(page);
 });
 
@@ -75,13 +75,9 @@ test("import a report, view findings, open a finding, AI falls back without key"
   await expect(page.getByText("DNP-G.110 v1.0 draft requirement")).toBeVisible();
   await expectNoSeriousA11y(page);
 
-  // Consent gate
-  const save = page.getByRole("button", { name: "Save consent" });
-  await expect(save).toBeDisabled();
-  await page.getByLabel(/I understand and allow/).check();
-  await save.click();
-  await page.getByRole("button", { name: "Explain with Gemini" }).click();
-  await expect(page.getByText(/Gemini is not configured on this server/)).toBeVisible();
+  // No personal key → clear instruction, no AI request possible
+  await expect(page.getByText("Add your own Gemini API key in Settings to enable AI explanations.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Explain with Gemini" })).toHaveCount(0);
 });
 
 test("export from report page produces the same validated report", async ({ page }) => {
@@ -203,13 +199,164 @@ test("mobile: no horizontal page overflow, menu works", async ({ page }) => {
   await expect(page).toHaveURL(/\/history/);
 });
 
-test("API: explain endpoint refuses without configuration; status exposes no secrets", async ({ request }) => {
+test("API: BYOK routes refuse without a personal key; status exposes no secrets", async ({ request }) => {
   const status = await request.get("/api/explain");
-  expect(await status.json()).toEqual({ aiConfigured: false, model: null, authRequired: true, authConfigured: false });
+  expect(await status.json()).toEqual({ byok: true, model: "gemini-3.5-flash-lite", authRequired: false });
+  expect(status.headers()["cache-control"]).toContain("no-store");
   const res = await request.post("/api/explain", { data: { consent: true } });
-  expect(res.status()).toBe(503);
-  expect((await res.json()).error).toBe("ai_not_configured");
+  expect(res.status()).toBe(400);
+  expect(await res.json()).toEqual({ error: "missing_api_key", message: "Add your own Gemini API key in Settings to enable AI explanations." });
+  const bad = await request.post("/api/gemini/test", { data: {}, headers: { "x-gemini-api-key": "nope" } });
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).error).toBe("invalid_api_key");
   const headers = status.headers();
   expect(headers["x-frame-options"]).toBe("DENY");
   expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+});
+
+// ---------------------------------------------------------------- BYOK UI
+// Fake, obviously-test keys. Gemini is mocked at the network boundary.
+const KEY_1 = "TEST-KEY-E2E-111111111111111111111111111";
+const KEY_2 = "TEST-KEY-E2E-222222222222222222222222222";
+const VALID_EXPLANATION = {
+  explanation: {
+    summary: "Mocked: declares Urdu but renders LTR.",
+    summaryUrdu: "یہ ایک فرضی وضاحت ہے۔",
+    whyItMatters: "Reading order breaks.",
+    remediationSteps: ['Add dir="rtl" to <html>.'],
+    codeExample: { language: "html", before: null, after: '<html lang="ur" dir="rtl">' },
+    manualChecks: ["Check punctuation."],
+  },
+  model: "gemini-3.5-flash-lite",
+};
+
+async function saveKey(page: Page, key: string) {
+  await page.goto("/settings");
+  await page.getByRole("textbox", { name: /Gemini API key/ }).fill(key);
+  await page.getByRole("button", { name: "Save key" }).click();
+  await expect(page.getByTestId("key-status")).toContainText(key.slice(-4));
+}
+
+test("BYOK settings: masked input, show/hide, save, survives reload, test connection, replace, remove", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByRole("link", { name: /Get a key in Google AI Studio/ })).toHaveAttribute("href", "https://aistudio.google.com/apikey");
+  await expect(page.getByText("gemini-3.5-flash-lite")).toBeVisible();
+  const input = page.getByRole("textbox", { name: /Gemini API key/ });
+  await expect(input).toHaveAttribute("type", "password");
+  await input.fill(KEY_1);
+  await page.getByRole("button", { name: "Show key" }).click();
+  await expect(input).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide key" }).click();
+  await expect(input).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Save key" }).click();
+  const status = page.getByTestId("key-status");
+  await expect(status).toHaveText("••••••••1111 (this session)");
+  await expect(page.locator("body")).not.toContainText(KEY_1);
+  await expectNoSeriousA11y(page);
+
+  // sessionStorage only
+  const storage = await page.evaluate(() => ({ session: { ...sessionStorage }, local: { ...localStorage } }));
+  expect(Object.values(storage.session)).toContain(KEY_1);
+  expect(JSON.stringify(storage.local)).not.toContain(KEY_1);
+
+  await page.reload();
+  await expect(status).toHaveText("••••••••1111 (this session)");
+
+  // Test connection: success (mocked Google acceptance) — key in header, not URL
+  const seen: { url: string; header: string | undefined }[] = [];
+  await page.route("**/api/gemini/test", async (route) => {
+    seen.push({ url: route.request().url(), header: route.request().headers()["x-gemini-api-key"] });
+    await route.fulfill({ json: { ok: true, model: "gemini-3.5-flash-lite" } });
+  });
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByTestId("connection-status")).toContainText("Connected: Google accepted the key");
+  expect(seen).toHaveLength(1);
+  expect(seen[0].header).toBe(KEY_1);
+  expect(seen[0].url).not.toContain(KEY_1);
+
+  // Test connection: invalid key error is shown
+  await page.unroute("**/api/gemini/test");
+  await page.route("**/api/gemini/test", (route) =>
+    route.fulfill({ status: 400, json: { error: "invalid_api_key", message: "Google rejected this API key." } }),
+  );
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByTestId("connection-status")).toContainText("Failed: Google rejected this API key.");
+
+  // Replace
+  await page.getByRole("button", { name: "Replace key" }).click();
+  await page.getByRole("textbox", { name: "New Gemini API key" }).fill(KEY_2);
+  await page.getByRole("button", { name: "Save key" }).click();
+  await expect(status).toHaveText("••••••••2222 (this session)");
+
+  // Remove
+  await page.getByRole("button", { name: "Remove key" }).click();
+  await expect(status).toHaveText("not set");
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+});
+
+test("BYOK: key does not outlive the browser session", async ({ browser }) => {
+  const ctx1 = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const p1 = await ctx1.newPage();
+  await saveKey(p1, KEY_1);
+  await ctx1.close();
+  const ctx2 = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const p2 = await ctx2.newPage();
+  await p2.goto("/settings");
+  await expect(p2.getByTestId("key-status")).toHaveText("not set");
+  await ctx2.close();
+});
+
+test("BYOK explain: sends this user's key, renders validated output; failure keeps report usable", async ({ page }) => {
+  await saveKey(page, KEY_2);
+  await importFile(page, REPORT);
+  await expect(page).toHaveURL(/\/report\?id=/);
+  await page.getByRole("link", { name: /RTL language "ur" declared but document is LTR/ }).click();
+  await page.getByLabel(/I understand and allow/).check();
+  await page.getByRole("button", { name: "Save consent" }).click();
+
+  const sent: { header?: string; url: string; body: string }[] = [];
+  await page.route("**/api/explain", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent.push({ header: route.request().headers()["x-gemini-api-key"], url: route.request().url(), body: route.request().postData() ?? "" });
+    await route.fulfill({ json: VALID_EXPLANATION });
+  });
+  await page.getByLabel("Language").selectOption("ur");
+  await page.getByRole("button", { name: "Explain with Gemini" }).click();
+  await expect(page.getByText("Mocked: declares Urdu but renders LTR.")).toBeVisible();
+  await expect(page.locator('[lang="ur"][dir="rtl"]', { hasText: "فرضی" })).toBeVisible();
+  expect(sent[0].header).toBe(KEY_2);
+  expect(sent[0].url).not.toContain(KEY_2);
+  expect(sent[0].body).not.toContain(KEY_2);
+  expect(JSON.parse(sent[0].body).language).toBe("ur");
+  // Deterministic status is unchanged by AI
+  await expect(page.getByText("Potential issue").first()).toBeVisible();
+
+  // Gemini failure: message shown, built-in explanation and report still work
+  await page.unroute("**/api/explain");
+  await page.route("**/api/explain", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 429, json: { error: "quota_exceeded", message: "Your Gemini quota is exhausted for now." } })
+      : route.continue(),
+  );
+  await page.getByRole("button", { name: "Explain with Gemini" }).click();
+  await expect(page.getByText(/Your Gemini quota is exhausted for now\./)).toBeVisible();
+  await expect(page.getByText("Built-in explanation (no AI)")).toBeVisible();
+  await page.getByRole("link", { name: /ٹیسٹ صفحہ: غلط سمت/ }).click(); // back to report
+  await expect(page).toHaveURL(/\/report\?id=/);
+
+  // Export never contains the key
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export JSON" }).click()]);
+  expect(readFileSync((await dl.path())!, "utf8")).not.toContain(KEY_2);
+  // Nor does local report storage
+  const idb = await page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const r = indexedDB.open("rtlcheck-pk", 1);
+        r.onsuccess = () => {
+          const q = r.result.transaction("reports").objectStore("reports").getAll();
+          q.onsuccess = () => resolve(JSON.stringify(q.result));
+        };
+      }),
+  );
+  expect(idb).not.toContain(KEY_2);
 });

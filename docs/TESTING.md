@@ -4,9 +4,9 @@
 |---|---|---|
 | `npm run lint` | ESLint (Next core-web-vitals + TS) | — |
 | `npm run typecheck` | `tsc --noEmit`, strict | — |
-| `npm run test` | Vitest: custom rules on fixture pages (jsdom), schema/import validation, sanitizers, axe mapping, Gemini route (SDK mocked), auth/rate-limit paths | Node |
+| `npm run test` | Vitest: custom rules on fixture pages (jsdom), schema/import validation, sanitizers, axe mapping, BYOK Gemini routes with the SDK mocked (per-request key use, no reuse across users, missing/invalid key, every Google error class, no key in logs or responses), and key isolation (sessionStorage only; never in Firestore writes, reports or explain bodies), auth/rate-limit paths | Node |
 | `npm run test:extension` | Builds the prod and test extensions, then Playwright: **real scanner** (axe-core + rules) on every fixture in Chromium, plus the **unpacked test extension's popup** (scan, render, export, forbidden page) and a production manifest permission check | Chromium |
-| `npm run test:e2e` | `next build`, then Playwright against `next start`: import, rejection paths, XSS-as-text, fixtures, history/delete, settings, keyboard, mobile overflow, API errors, security headers, **axe-core on the app's own pages** (light and dark) | Chromium, local-only mode, no Gemini key |
+| `npm run test:e2e` | `next build`, then Playwright against `next start`: import, rejection paths, XSS-as-text, fixtures, history/delete, settings, keyboard, mobile overflow, API errors, security headers, BYOK Settings (mask, show/hide, save, reload, test connection, replace, remove, session end), explain sending the user's key in a header only, Gemini failure leaving reports usable, **axe-core on the app's own pages** (light and dark) | Chromium, local-only mode, no Gemini key |
 
 ## Fixtures
 
@@ -33,6 +33,6 @@ export LD_LIBRARY_PATH=$HOME/.cache/pw-libs/root/usr/lib/x86_64-linux-gnu
 - Firestore security rules. No emulator tests: the Firebase emulator needs Java, which is
   not available in the build environment. Verify them after deployment (see README → Production testing).
 - Firebase Auth and Firestore against a real project.
-- Live Gemini calls. The route is tested with the SDK mocked.
+- Live Gemini calls with a real key. The SDK is mocked in unit tests, and `/api/*` responses are mocked in E2E BYOK UI tests.
 - The `activeTab` grant from a real toolbar click. Automation cannot click the toolbar,
   so the test build uses a host permission instead.

@@ -1,26 +1,104 @@
 import { ApiError, GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import type { GeminiErrorCode } from "./schema";
 import { explanationSchema, type ExplainRequest, type Explanation } from "./schema";
 
-/**
- * Default model. Verified 2026-11-29 against Google's model and pricing pages:
- * gemini-3.5-flash-lite is a stable model with free-tier access and is named
- * by Google for new projects. Override with GEMINI_MODEL.
- */
-// Server-only module: it reads GEMINI_API_KEY. Imported only by route handlers.
+// Server-only module. Imported only by route handlers.
 if (typeof window !== "undefined") throw new Error("gemini.ts must not be imported in the browser");
 
+/**
+ * BYOK: there is no application-wide Gemini key. Every call receives the
+ * caller's own key as an argument, builds a GoogleGenAI client for that one
+ * request and lets it go out of scope. Nothing here stores, caches or logs
+ * the key.
+ *
+ * Default model verified 2026-11-29 against Google's model and pricing pages:
+ * gemini-3.5-flash-lite is stable with free-tier access. Override with
+ * GEMINI_MODEL (not a secret).
+ */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
-export function geminiConfig() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim() || null;
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-  return { apiKey, model, configured: !!apiKey };
+export function geminiModel(): string {
+  return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 }
 
-export class GeminiRateLimitError extends Error {}
-export class GeminiInvalidResponseError extends Error {}
-export class GeminiUpstreamError extends Error {}
+/** Shape check only (not a validity check). Google keys are ~39 URL-safe chars. */
+export function isPlausibleApiKey(key: string | null | undefined): key is string {
+  return typeof key === "string" && /^[A-Za-z0-9_-]{20,200}$/.test(key);
+}
+
+/** Error raised for any failed Gemini call. `message` never contains the key or upstream text. */
+export class GeminiError extends Error {
+  constructor(
+    readonly code: GeminiErrorCode,
+    readonly httpStatus: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const MESSAGES: Record<GeminiErrorCode, string> = {
+  invalid_api_key: "Google rejected this API key. Check that it was copied completely, or create a new key in Google AI Studio.",
+  permission_denied:
+    "This API key is not allowed to use the Gemini API (permission denied). Check the key's API restrictions and that the Generative Language API is enabled for its project.",
+  model_not_found:
+    "The configured Gemini model is not available for this key. The server's GEMINI_MODEL may be wrong or retired.",
+  quota_exceeded:
+    "Your Gemini quota is exhausted for now. Usage is billed to your own Google project; wait for the quota to reset or raise it in Google AI Studio.",
+  rate_limited: "Gemini rate limit reached for your key. Wait a minute and try again.",
+  upstream_unavailable: "The Gemini API is temporarily unavailable. Try again later.",
+  network_error: "Could not reach the Gemini API from the server (network error or timeout).",
+  region_unsupported: "Gemini API is not available for this key's location or account.",
+  invalid_model_response: "Gemini returned a response that failed validation, so it was discarded.",
+  upstream_error: "The Gemini request failed.",
+};
+
+/**
+ * Map an SDK error to a fixed, key-free message. Upstream text is used only
+ * for classification and is never returned or logged.
+ */
+export function classifyGeminiError(err: unknown): GeminiError {
+  const make = (code: GeminiErrorCode, status: number) => new GeminiError(code, status, MESSAGES[code]);
+  if (err instanceof ApiError) {
+    const m = (err.message ?? "").toLowerCase();
+    if (err.status === 400 && /api[_ ]key|api key not valid|invalid api key/.test(m)) return make("invalid_api_key", 400);
+    if (err.status === 400 && /location|region|not supported for your/.test(m)) return make("region_unsupported", 403);
+    if (err.status === 401) return make("invalid_api_key", 400);
+    if (err.status === 403) {
+      const badKey = /api[_ ]key|invalid/.test(m) && !/permission|enabled|blocked/.test(m);
+      return badKey ? make("invalid_api_key", 400) : make("permission_denied", 403);
+    }
+    if (err.status === 404) return make("model_not_found", 404);
+    if (err.status === 429)
+      return make(
+        /quota|resource[_ ]exhausted|billing/.test(m) && !/per minute|rate/.test(m) ? "quota_exceeded" : "rate_limited",
+        429,
+      );
+    if (err.status >= 500) return make("upstream_unavailable", 503);
+    return make("upstream_error", 502);
+  }
+  const name = (err as { name?: string })?.name ?? "";
+  const netMsg = err instanceof TypeError && /fetch failed|network|ECONN|ENOTFOUND|EAI_AGAIN|socket/i.test(err.message);
+  if (name === "AbortError" || name === "TimeoutError" || netMsg) return make("network_error", 504);
+  return make("upstream_error", 502);
+}
+
+/** Minimal real request used by "Test connection". Throws GeminiError on failure. */
+export async function testGeminiKey(apiKey: string): Promise<{ model: string }> {
+  const model = geminiModel();
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    await ai.models.generateContent({
+      model,
+      contents: "Reply with the single word OK.",
+      config: { maxOutputTokens: 5, temperature: 0, abortSignal: AbortSignal.timeout(15_000) },
+    });
+  } catch (err) {
+    throw classifyGeminiError(err);
+  }
+  return { model };
+}
 
 const SYSTEM_INSTRUCTION = `You explain web accessibility findings produced by RTLCheck PK, a deterministic scanner (axe-core plus Urdu/RTL heuristics), to web developers in Pakistan.
 
@@ -68,13 +146,11 @@ function defang(e: Explanation): Explanation {
   };
 }
 
-export async function explainFinding(req: ExplainRequest): Promise<{ explanation: Explanation; model: string }> {
-  const { apiKey, model } = geminiConfig();
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
-  const ai = new GoogleGenAI({ apiKey });
-
+export async function explainFinding(apiKey: string, req: ExplainRequest): Promise<{ explanation: Explanation; model: string }> {
+  const model = geminiModel();
   let text: string | undefined;
   try {
+    const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
       model,
       contents: buildPrompt(req),
@@ -89,12 +165,10 @@ export async function explainFinding(req: ExplainRequest): Promise<{ explanation
     });
     text = response.text;
   } catch (err) {
-    if (err instanceof ApiError && err.status === 429) throw new GeminiRateLimitError("Gemini rate limit reached");
-    const msg = err instanceof Error ? err.message : String(err);
-    throw new GeminiUpstreamError(msg.slice(0, 300));
+    throw classifyGeminiError(err);
   }
 
-  if (!text) throw new GeminiInvalidResponseError("Empty response from Gemini");
+  if (!text) throw new GeminiError("invalid_model_response", 502, MESSAGES.invalid_model_response);
   return { explanation: defang(parseExplanation(text)), model };
 }
 
@@ -104,9 +178,9 @@ export function parseExplanation(text: string): Explanation {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new GeminiInvalidResponseError("Gemini returned text that is not JSON");
+    throw new GeminiError("invalid_model_response", 502, MESSAGES.invalid_model_response);
   }
   const parsed = explanationSchema.safeParse(json);
-  if (!parsed.success) throw new GeminiInvalidResponseError("Gemini response did not match the expected schema");
+  if (!parsed.success) throw new GeminiError("invalid_model_response", 502, MESSAGES.invalid_model_response);
   return parsed.data;
 }
