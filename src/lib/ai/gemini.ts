@@ -1,4 +1,3 @@
-import { ApiError, GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import type { GeminiErrorCode } from "./schema";
 import { explanationSchema, type ExplainRequest, type Explanation } from "./schema";
@@ -58,9 +57,14 @@ const MESSAGES: Record<GeminiErrorCode, string> = {
  * Map an SDK error to a fixed, key-free message. Upstream text is used only
  * for classification and is never returned or logged.
  */
+/** Duck-typed check for the SDK's ApiError (avoids a static SDK import). */
+function isApiError(err: unknown): err is { status: number; message?: string } {
+  return err instanceof Error && err.name === "ApiError" && typeof (err as { status?: unknown }).status === "number";
+}
+
 export function classifyGeminiError(err: unknown): GeminiError {
   const make = (code: GeminiErrorCode, status: number) => new GeminiError(code, status, MESSAGES[code]);
-  if (err instanceof ApiError) {
+  if (isApiError(err)) {
     const m = (err.message ?? "").toLowerCase();
     if (err.status === 400 && /api[_ ]key|api key not valid|invalid api key/.test(m)) return make("invalid_api_key", 400);
     if (err.status === 400 && /location|region|not supported for your/.test(m)) return make("region_unsupported", 403);
@@ -88,6 +92,7 @@ export function classifyGeminiError(err: unknown): GeminiError {
 export async function testGeminiKey(apiKey: string): Promise<{ model: string }> {
   const model = geminiModel();
   try {
+    const { GoogleGenAI } = await import("@google/genai");
     const ai = new GoogleGenAI({ apiKey });
     await ai.models.generateContent({
       model,
@@ -150,6 +155,7 @@ export async function explainFinding(apiKey: string, req: ExplainRequest): Promi
   const model = geminiModel();
   let text: string | undefined;
   try {
+    const { GoogleGenAI } = await import("@google/genai");
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
       model,

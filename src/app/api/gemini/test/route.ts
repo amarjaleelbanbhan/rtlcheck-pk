@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { GeminiError, testGeminiKey } from "@/lib/ai/gemini";
-import { fail, gate, NO_STORE } from "@/lib/server/byok";
+import { fail, gate, guarded, NO_STORE } from "@/lib/server/byok";
 
 /**
  * POST /api/gemini/test
@@ -8,7 +8,7 @@ import { fail, gate, NO_STORE } from "@/lib/server/byok";
  * with the caller's own key and the configured model. Success means Google
  * accepted the key for that model, not merely that a key was entered.
  */
-export async function POST(req: NextRequest) {
+export const POST = guarded(async function POST(req: NextRequest) {
   const g = await gate(req, "keytest", { perMinute: 5, perDay: 50, ipPerMinute: 10, ipPerDay: 60 });
   if (!g.ok) return g.response;
   try {
@@ -19,4 +19,4 @@ export async function POST(req: NextRequest) {
     console.error("[api/gemini/test] unexpected error:", err instanceof Error ? err.name : typeof err);
     return fail(502, "upstream_error", "The Gemini request failed.");
   }
-}
+});

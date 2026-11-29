@@ -1,6 +1,3 @@
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-
 if (typeof window !== "undefined") throw new Error("server/auth.ts must not be imported in the browser");
 
 /**
@@ -21,6 +18,10 @@ export async function verifyBearer(header: string | null): Promise<{ uid: string
   if (!pid || !header?.startsWith("Bearer ")) return null;
   const token = header.slice(7).trim();
   if (!token || token.length > 4096) return null;
+  // Loaded lazily so routes that never verify a token (status GET) do not
+  // depend on firebase-admin loading in the serverless runtime.
+  const { getApps, initializeApp } = await import("firebase-admin/app");
+  const { getAuth } = await import("firebase-admin/auth");
   const app = getApps().find((a) => a.name === "rtlcheck-verify") ?? initializeApp({ projectId: pid }, "rtlcheck-verify");
   try {
     const decoded = await getAuth(app).verifyIdToken(token);

@@ -104,3 +104,21 @@ export async function gate(
   }
   return { ok: true, apiKey };
 }
+
+/**
+ * Wrap a route handler so an unexpected crash (e.g. a dependency failing to
+ * load in the serverless runtime) returns JSON with the error class and Node
+ * error code instead of an empty 500. Never includes headers, body or key.
+ */
+export function guarded(handler: (req: NextRequest) => Promise<NextResponse>) {
+  return async (req: NextRequest) => {
+    try {
+      return await handler(req);
+    } catch (err) {
+      const name = err instanceof Error ? err.name : typeof err;
+      const code = (err as { code?: unknown })?.code;
+      console.error("[byok] handler crashed:", name, typeof code === "string" ? code : "");
+      return fail(500, "upstream_error", `Server error (${name}${typeof code === "string" ? ` ${code}` : ""}).`);
+    }
+  };
+}

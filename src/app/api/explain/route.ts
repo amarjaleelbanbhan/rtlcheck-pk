@@ -2,7 +2,7 @@ import { connection, NextResponse, type NextRequest } from "next/server";
 import { explainFinding, GeminiError, geminiModel } from "@/lib/ai/gemini";
 import { explainRequestSchema } from "@/lib/ai/schema";
 import { authConfigured } from "@/lib/server/auth";
-import { fail, gate, NO_STORE } from "@/lib/server/byok";
+import { fail, gate, guarded, NO_STORE } from "@/lib/server/byok";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -12,7 +12,7 @@ const MAX_BODY_BYTES = 16 * 1024;
  * (header X-Gemini-Api-Key). There is no shared server key. The key is used
  * for this request only and is never stored or logged.
  */
-export async function POST(req: NextRequest) {
+export const POST = guarded(async function POST(req: NextRequest) {
   const g = await gate(req, "explain", { perMinute: 6, perDay: 100, ipPerMinute: 20, ipPerDay: 300 });
   if (!g.ok) return g.response;
 
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     console.error("[api/explain] unexpected error:", err instanceof Error ? err.name : typeof err);
     return fail(502, "upstream_error", "The Gemini request failed.");
   }
-}
+});
 
 /** GET /api/explain: public, non-secret configuration only. */
 export async function GET() {
