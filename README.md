@@ -8,6 +8,12 @@ open, and a Next.js dashboard for triaging, explaining and keeping the reports.
 > WCAG 2.2. Its reports are not a WCAG conformance claim and not a DNP-G.110 conformity
 > declaration. DNP-G.110 v1.0 is itself a public-comment draft.
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Famarjaleelbanbhan%2Frtlcheck-pk&project-name=rtlcheck-pk&repository-name=rtlcheck-pk&env=NEXT_PUBLIC_FIREBASE_API_KEY%2CNEXT_PUBLIC_FIREBASE_AUTH_DOMAIN%2CNEXT_PUBLIC_FIREBASE_PROJECT_ID%2CNEXT_PUBLIC_FIREBASE_APP_ID&envDescription=Firebase%20Web%20app%20config%20%28public%20identifiers%2C%20not%20secrets%29%20from%20Firebase%20console%20%3E%20Project%20settings%20%3E%20General%20%3E%20Your%20apps.%20No%20Gemini%20key%3A%20users%20bring%20their%20own%20in%20Settings.&envLink=https%3A%2F%2Fgithub.com%2Famarjaleelbanbhan%2Frtlcheck-pk%2Fblob%2Fmain%2Fdocs%2FDEPLOYMENT.md%23firebase-values&envDefaults=%7B%22NEXT_PUBLIC_FIREBASE_PROJECT_ID%22%3A%22rtlcheck-pk%22%2C%22NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN%22%3A%22rtlcheck-pk.firebaseapp.com%22%7D)
+
+The button deploys **your own copy** (it clones the repository into your GitHub account and asks for the four
+public Firebase values; no Gemini key is needed). To deploy this repository itself with automatic deploys on push
+to `main`, import it in Vercel instead. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ![Landing page](docs/screenshots/landing.png)
 
 ## 1. Problem
@@ -90,6 +96,8 @@ Vitest 5 · Playwright 1.65 + @axe-core/playwright · Vercel.
 
 ## 6. Installation and local development
 
+Develop inside the WSL Linux filesystem; Windows drives (`/mnt/d`) are 5–35× slower for Node tooling ([measurements](docs/DEPLOYMENT.md#2-local-development-wsl)).
+
 ```bash
 git clone https://github.com/amarjaleelbanbhan/rtlcheck-pk.git
 cd rtlcheck-pk
@@ -115,15 +123,23 @@ npm run dev                         # http://localhost:3000
 | `npm run package:extension` | `dist/rtlcheck-pk-extension-v0.1.0.zip` |
 | `npm run fixtures:serve` | Test pages on http://127.0.0.1:4173 |
 
-## 7. Chrome extension installation
+## 7. Download Chrome Extension
 
-1. Get the extension. Either run `npm run package:extension` and extract
-   `dist/rtlcheck-pk-extension-v0.1.0.zip`, or download `/downloads/rtlcheck-pk-extension.zip`
-   from the deployed site. You can also load `dist/extension/` directly.
-2. Open `chrome://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and select the folder that contains `manifest.json`.
-4. Pin **RTLCheck PK**. Open a site, click the icon and press **Scan current page**.
-5. Click **Export JSON**, then import the file on the dashboard.
+The extension is not published on the Chrome Web Store. Get it in one of these ways:
+
+- From the deployed site: `https://<your-domain>/downloads/rtlcheck-pk-extension.zip` (built from the same commit).
+- Locally: `npm run package:extension` produces `dist/rtlcheck-pk-extension-v0.1.0.zip`. You can also load `dist/extension/` directly.
+
+Install:
+
+1. Download the ZIP.
+2. Extract it.
+3. Open `chrome://extensions`.
+4. Enable **Developer mode**.
+5. Click **Load unpacked**.
+6. Select the extracted extension directory (the folder that contains `manifest.json`).
+
+Then pin **RTLCheck PK**, open a site, click the icon, press **Scan current page**, and **Export JSON** for the dashboard.
 
 Notes:
 - `chrome://` pages and the Chrome Web Store cannot be scanned. Chrome blocks this, and the popup says so.
@@ -241,6 +257,10 @@ consent first.
 
 ## 11. Vercel deployment
 
+Full guide, including the one-click button, automatic deploys from `main`, previews and troubleshooting:
+**[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+
+
 1. https://vercel.com/new → import `amarjaleelbanbhan/rtlcheck-pk`. The framework is detected as
    Next.js; keep the defaults (`npm run build`, which runs `prebuild`).
 2. Add the environment variables from §8 under **Settings → Environment Variables**.
@@ -286,7 +306,8 @@ Run these against the live URL:
 - The server rate limit is in memory, per serverless instance (best effort). Each user's own Gemini quota is enforced by Google.
 - The BYOK key sits unencrypted in `sessionStorage` and passes through the app's server for each AI request (see §10).
 - The CSP has no nonce-based `script-src`; framing, plugins, `<base>` and form targets are locked down.
-- Firestore rules are not emulator-tested, because Java was unavailable here. Verify them in production (§12).
+- Firestore rules are not emulator-tested, because Java was unavailable here. Verify them in production (§12) and with the Rules Playground (docs/DEPLOYMENT.md §5).
+- The 900 000-character payload cap counts characters, but Firestore's 1 MiB document limit counts bytes. A very large report with much Urdu text could exceed it; Save to Firebase then shows the error, and the report stays in local history.
 - Signing out starts a new guest session automatically. Guest-only Firebase reports stay with the old anonymous uid.
 - Severity is axe-core's impact scale. DNP-G.110 §11 requires judging severity by user impact during manual review.
 - `npm audit` reports "4 high" **packages**. They all trace to two `@grpc/grpc-js` advisories: GHSA-m9gg-hp2v-232j
