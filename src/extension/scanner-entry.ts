@@ -9,7 +9,6 @@ import { runScan } from "@/lib/audit/scan";
 import type { Report, ScanMethod } from "@/lib/audit/schema";
 
 declare global {
-  // eslint-disable-next-line no-var
   var __rtlcheckScan: ((method?: ScanMethod) => Promise<Report>) | undefined;
 }
 

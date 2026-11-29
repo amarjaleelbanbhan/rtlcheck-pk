@@ -86,7 +86,7 @@ export function effectiveDir(el: Element): "ltr" | "rtl" {
     const computed = win?.getComputedStyle(el).direction;
     if (computed === "rtl" || computed === "ltr") {
       // jsdom reports "ltr" without cascading dir attributes; trust attributes there.
-      if (attrDir && computed === "ltr" && isJsdom(win)) return attrDir;
+      if (attrDir && computed === "ltr" && isJsdom(win)) return attrDir as "ltr" | "rtl";
       return computed;
     }
   } catch {

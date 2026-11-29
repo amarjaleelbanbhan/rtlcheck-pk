@@ -16,10 +16,11 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
 
 function migrate(raw: Record<string, unknown>): Record<string, unknown> | string {
   let current = raw;
-  let version = current.schemaVersion;
-  if (typeof version !== "number" || !Number.isInteger(version)) {
+  const declared = current.schemaVersion;
+  if (typeof declared !== "number" || !Number.isInteger(declared)) {
     return "Missing or invalid schemaVersion. This file does not look like an RTLCheck PK report.";
   }
+  let version: number = declared;
   if (version > REPORT_SCHEMA_VERSION) {
     return `Report schema v${version} is newer than this app supports (v${REPORT_SCHEMA_VERSION}). Update RTLCheck PK.`;
   }

@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// RTLCheck PK Firestore security rules.
+// Data model: users/{uid}/reports/{reportId}
+// - Only the signed-in owner (anonymous or Google) can read, create or delete
+//   their own reports.
+// - Reports are immutable once written (no update); re-save = delete + create.
+// - Every field is type- and size-checked. Anything else is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validCounts(c) {
+      return c is map
+        && c.keys().hasOnly(['axeViolations', 'axeNeedsReview', 'pkFailed', 'pkPotential', 'pkManual'])
+        && c.keys().hasAll(['axeViolations', 'axeNeedsReview', 'pkFailed', 'pkPotential', 'pkManual'])
+        && c.axeViolations is int && c.axeViolations >= 0 && c.axeViolations <= 1000
+        && c.axeNeedsReview is int && c.axeNeedsReview >= 0 && c.axeNeedsReview <= 1000
+        && c.pkFailed is int && c.pkFailed >= 0 && c.pkFailed <= 1000
+        && c.pkPotential is int && c.pkPotential >= 0 && c.pkPotential <= 1000
+        && c.pkManual is int && c.pkManual >= 0 && c.pkManual <= 1000;
+    }
+
+    function validReport(reportId) {
+      let d = request.resource.data;
+      return reportId.matches('^[a-zA-Z0-9-]{8,64}$')
+        && d.keys().hasOnly(['schemaVersion', 'title', 'url', 'scannedAt', 'scanMethod', 'counts', 'ruleIds', 'payload', 'importedAt'])
+        && d.keys().hasAll(['schemaVersion', 'title', 'url', 'scannedAt', 'scanMethod', 'counts', 'ruleIds', 'payload', 'importedAt'])
+        && d.schemaVersion == 1
+        && d.title is string && d.title.size() <= 300
+        && d.url is string && d.url.size() <= 2000
+        && d.scannedAt is string && d.scannedAt.size() <= 40
+        && d.scanMethod in ['extension', 'fixture-harness']
+        && validCounts(d.counts)
+        && d.ruleIds is list && d.ruleIds.size() <= 200
+        && d.payload is string && d.payload.size() <= 900000
+        && d.importedAt == request.time;
+    }
+
+    match /users/{uid}/reports/{reportId} {
+      allow read, delete: if signedInAs(uid);
+      allow create: if signedInAs(uid) && validReport(reportId);
+      allow update: if false;
+    }
+
+    // Deny everything else, including users/{uid} itself.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
