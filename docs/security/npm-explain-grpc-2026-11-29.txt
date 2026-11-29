@@ -1,0 +1,41 @@
+$ npm explain @grpc/grpc-js
+@grpc/grpc-js@1.9.16
+node_modules/@grpc/grpc-js
+  @grpc/grpc-js@"~1.9.0" from @firebase/firestore@4.20.0
+  node_modules/@firebase/firestore
+    @firebase/firestore@"4.20.0" from firebase@13.4.0
+    node_modules/firebase
+      firebase@"^13.4.0" from the root project
+    @firebase/firestore@"4.20.0" from @firebase/firestore-compat@0.4.18
+    node_modules/@firebase/firestore-compat
+      @firebase/firestore-compat@"0.4.18" from firebase@13.4.0
+      node_modules/firebase
+        firebase@"^13.4.0" from the root project
+
+@grpc/grpc-js@1.14.7 optional
+node_modules/google-gax/node_modules/@grpc/grpc-js
+  @grpc/grpc-js@"^1.12.6" from google-gax@6.17.0
+  node_modules/google-gax
+    google-gax@"^6.12.1" from @google-cloud/firestore@9.4.1
+    node_modules/@google-cloud/firestore
+      optional @google-cloud/firestore@"^9.1.0" from firebase-admin@14.5.1
+      node_modules/firebase-admin
+        firebase-admin@"^14.5.1" from the root project
+    google-gax@"^6.0.0" from @google-cloud/firestore-api@0.7.1
+    node_modules/@google-cloud/firestore-api
+      @google-cloud/firestore-api@"^0.7.0" from @google-cloud/firestore@9.4.1
+      node_modules/@google-cloud/firestore
+        optional @google-cloud/firestore@"^9.1.0" from firebase-admin@14.5.1
+        node_modules/firebase-admin
+          firebase-admin@"^14.5.1" from the root project
+
+$ npm ls @grpc/grpc-js --all
+rtlcheck-pk@0.1.0 /home/amarjaleel/projects/rtlcheck-pk
+├─┬ firebase-admin@14.5.1
+│ └─┬ @google-cloud/firestore@9.4.1
+│   └─┬ google-gax@6.17.0
+│     └── @grpc/grpc-js@1.14.7
+└─┬ firebase@13.4.0
+  └─┬ @firebase/firestore@4.20.0
+    └── @grpc/grpc-js@1.9.16
+

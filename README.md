@@ -253,7 +253,11 @@ Run these against the live URL:
 - Firestore rules are not emulator-tested, because Java was unavailable here. Verify them in production (§12).
 - Signing out starts a new guest session automatically. Guest-only Firebase reports stay with the old anonymous uid.
 - Severity is axe-core's impact scale. DNP-G.110 §11 requires judging severity by user impact during manual review.
-- `npm audit`: 4 high advisories in `@grpc/grpc-js` from `firebase`. They concern gRPC servers and are not used in the browser (see SECURITY.md).
+- `npm audit` reports "4 high" **packages**. They all trace to two `@grpc/grpc-js` advisories: GHSA-m9gg-hp2v-232j
+  (high) and GHSA-f596-whhp-79r4 (low), in the copy (1.9.16) that `firebase` pins via `@firebase/firestore ~1.9.0`.
+  Both affect gRPC **servers** only. That copy is not in browser bundles; it is inlined into server chunks that
+  are never loaded (checked at runtime). No upstream fix exists yet, and no override or downgrade was applied.
+  Details: [docs/SECURITY.md](docs/SECURITY.md#dependency-audit-29-nov-2026).
 
 ## 14. Troubleshooting
 

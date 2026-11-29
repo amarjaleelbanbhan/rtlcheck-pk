@@ -59,9 +59,67 @@ There are no service-account credentials in the frontend or the repository.
 
 ## Dependency audit (29 Nov 2026)
 
-`npm audit` reports 4 high-severity advisories, all in `@grpc/grpc-js` ≤1.13.5, which
-`firebase` → `@firebase/firestore` pulls in (GHSA-m9gg-hp2v-232j, GHSA-f596-whhp-79r4).
-Both concern gRPC servers and certificate auth contexts. This app uses Firestore only in
-the browser, over WebChannel, and runs no gRPC server. The suggested fix
-(`npm audit fix --force`) downgrades firebase to 9.14, so it was not applied. Recheck when
-Firebase updates the dependency.
+Raw evidence: [`security/npm-audit-2026-11-29.json`](security/npm-audit-2026-11-29.json) (full `npm audit --json`),
+[`security/npm-explain-grpc-2026-11-29.txt`](security/npm-explain-grpc-2026-11-29.txt).
+
+### What npm audit reports
+
+`npm audit` prints "4 high severity vulnerabilities". That number counts **packages**, not advisories:
+`@grpc/grpc-js` is the only package with advisories, and `@firebase/firestore`,
+`@firebase/firestore-compat` and `firebase` are flagged only because they depend on it.
+An earlier version of this document called these "4 high advisories", which was wrong.
+
+| Advisory | CVE | Severity | Affected | Patched | Component |
+|---|---|---|---|---|---|
+| [GHSA-m9gg-hp2v-232j](https://github.com/advisories/GHSA-m9gg-hp2v-232j): `getAuthContext` can return unauthorized client certificates as authorized when server credentials use `requireClientCertificate: false` (CWE-295) | CVE-2026-101916 | High, CVSS 7.4 | `<1.13.6`, `>=1.14.0 <1.14.5` | 1.13.6 / 1.14.5 | gRPC **server** |
+| [GHSA-f596-whhp-79r4](https://github.com/advisories/GHSA-f596-whhp-79r4): a crashing method handler's error message is sent to the client in the status message (CWE-550) | CVE-2026-101915 | **Low**, CVSS 3.7 | same | same | gRPC **server** |
+
+### Dependency chain
+
+Two copies are installed:
+
+| Copy | Version | Path | Status |
+|---|---|---|---|
+| A | **1.9.16** | `firebase@13.4.0` → `@firebase/firestore@4.20.0` (declares `@grpc/grpc-js: "~1.9.0"`) | Vulnerable range |
+| B | 1.14.7 | `firebase-admin@14.5.1` → optional `@google-cloud/firestore@9.4.1` → `google-gax@6.17.0` | Patched (≥1.14.5) |
+
+### Where copy A ends up
+
+- **Browser bundles: not included.** `@firebase/firestore`'s `browser` export (`dist/index.esm.js`) has no
+  reference to `@grpc/grpc-js`; the browser SDK uses WebChannel/fetch. A search of `.next/static` found only
+  Firestore setting names (`grpcFlowControlWindow`), no grpc-js code.
+- **Server bundle: included but not loaded.** Turbopack compiles client components for SSR. Through
+  `src/lib/firebase/{client,reports}.ts` it pulls in Firestore's `node` build, which inlines grpc-js 1.9.16 into
+  two async SSR chunks. Those modules are reached only through `import()` calls inside `useEffect` and click
+  handlers (`providers.tsx`, `report-view.tsx`, `settings-view.tsx`, `ai-panel.tsx`, `reports-repo.ts`), which
+  never run during server rendering.
+  Runtime check: `next start` with a `Module._load` hook, every route requested (`/`, `/dashboard`, `/history`,
+  `/rules`, `/settings`, `/report`, `/report/finding`, GET/POST `/api/explain`). The hook recorded 49 SSR chunk
+  loads and **0** loads of the grpc/Firebase chunks.
+- **Server code that does run:** `src/lib/server/auth.ts` imports only `firebase-admin/app` and
+  `firebase-admin/auth` (ID-token verification over HTTPS). It does not import admin Firestore, so copy B is
+  not loaded either.
+
+### Reachability
+
+Both advisories need a **gRPC server**, created with `ServerCredentials` and serving method handlers. This app
+creates no gRPC server: there is no `ServerCredentials`, `new Server(` or `getAuthContext` in `src/`, and the
+Firestore SDK is a gRPC *client*. Its node build does not call `getAuthContext` at all. The vulnerable
+functionality is **present on disk and in the server bundle but unreachable**.
+
+### Fix options considered
+
+| Option | Decision |
+|---|---|
+| `npm audit fix --force` | Rejected. It installs `firebase@9.14.0`, a four-major downgrade, and was not run. |
+| Upgrade Firebase | Not possible. The latest `@firebase/firestore` (4.20.0) still pins `~1.9.0`, and 1.9.16 is the last 1.9.x release, with no patched 1.9 line. |
+| `overrides` to `@grpc/grpc-js@^1.13.6` for `@firebase/firestore` | Not applied. It violates the range Firestore declares (`~1.9.0`). Firestore's node gRPC path cannot be exercised here without a real project or emulator, and the override would only change code that is never loaded. |
+| Keep as is, document, re-check | **Chosen.** |
+
+### Remaining risk
+
+- If server-side code ever starts using the Firestore **client** SDK (`firebase/firestore` in a route handler or
+  server component), grpc-js 1.9.16 would be loaded as a gRPC client. Even then, neither advisory applies to
+  clients. Re-audit if that changes.
+- Scanners such as `npm audit` and Dependabot will keep reporting these until Firebase moves off `~1.9.0`.
+  Re-check with `npm view @firebase/firestore dependencies` on each Firebase upgrade.
