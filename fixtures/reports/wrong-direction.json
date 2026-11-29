@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reportId": "48292b51-ad69-46bb-9b28-ddfed4a38bfb",
+  "reportId": "e18bf9eb-704c-4878-88ab-1fd11f8f1387",
   "tool": {
     "name": "RTLCheck PK",
     "version": "0.1.0",
@@ -8,8 +8,8 @@
   },
   "scan": {
     "method": "fixture-harness",
-    "startedAt": "2026-11-29T10:09:19.132Z",
-    "durationMs": 78
+    "startedAt": "2026-11-29T10:38:29.638Z",
+    "durationMs": 71
   },
   "page": {
     "url": "http://127.0.0.1:4173/wrong-direction.html",

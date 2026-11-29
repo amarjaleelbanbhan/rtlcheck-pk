@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reportId": "e2194a3b-9e9f-4f55-bef2-2603568beb0a",
+  "reportId": "70f7afdc-7233-4354-ac67-c1c225f66cbc",
   "tool": {
     "name": "RTLCheck PK",
     "version": "0.1.0",
@@ -8,8 +8,8 @@
   },
   "scan": {
     "method": "fixture-harness",
-    "startedAt": "2026-11-29T10:09:18.320Z",
-    "durationMs": 62
+    "startedAt": "2026-11-29T10:38:28.817Z",
+    "durationMs": 65
   },
   "page": {
     "url": "http://127.0.0.1:4173/missing-lang.html",

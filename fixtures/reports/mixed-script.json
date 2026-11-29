@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reportId": "e608b885-fc4d-4f00-bb3c-4f6a79a6fde6",
+  "reportId": "4323af0f-081a-4696-bc71-ca0fc9cd9a41",
   "tool": {
     "name": "RTLCheck PK",
     "version": "0.1.0",
@@ -8,8 +8,8 @@
   },
   "scan": {
     "method": "fixture-harness",
-    "startedAt": "2026-11-29T10:09:19.967Z",
-    "durationMs": 74
+    "startedAt": "2026-11-29T10:38:30.453Z",
+    "durationMs": 73
   },
   "page": {
     "url": "http://127.0.0.1:4173/mixed-script.html",

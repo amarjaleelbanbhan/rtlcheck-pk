@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reportId": "96af9b8d-42df-49b0-8487-49389752e43a",
+  "reportId": "29a928df-17fd-419a-8e21-ddfd1228ef8c",
   "tool": {
     "name": "RTLCheck PK",
     "version": "0.1.0",
@@ -8,8 +8,8 @@
   },
   "scan": {
     "method": "fixture-harness",
-    "startedAt": "2026-11-29T10:09:20.792Z",
-    "durationMs": 75
+    "startedAt": "2026-11-29T10:38:31.279Z",
+    "durationMs": 91
   },
   "page": {
     "url": "http://127.0.0.1:4173/physical-css.html",
