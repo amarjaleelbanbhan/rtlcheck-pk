@@ -85,7 +85,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Security: [docs/SECURIT
 
 Next.js 16.4 (App Router, Cache Components, Turbopack) · React 19.3 · TypeScript strict ·
 Tailwind CSS 4 · Lucide · Zod 4 · axe-core 4.14.1 · Chrome MV3 + esbuild · Firebase JS SDK 13
-(Auth, Firestore) · firebase-admin 14 (ID-token verification only) · `@google/genai` 3.6 ·
+(Auth, Firestore) · jose (Firebase ID-token verification) · `@google/genai` 3.6 ·
 Vitest 5 · Playwright 1.65 + @axe-core/playwright · Vercel.
 
 ## 5. Requirements

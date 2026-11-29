@@ -113,7 +113,7 @@ Two copies are installed:
 | Copy | Version | Path | Status |
 |---|---|---|---|
 | A | **1.9.16** | `firebase@13.4.0` → `@firebase/firestore@4.20.0` (declares `@grpc/grpc-js: "~1.9.0"`) | Vulnerable range |
-| B | 1.14.7 | `firebase-admin@14.5.1` → optional `@google-cloud/firestore@9.4.1` → `google-gax@6.17.0` | Patched (≥1.14.5) |
+| B (removed 29 Nov) | 1.14.7 | `firebase-admin@14.5.1` → optional `@google-cloud/firestore@9.4.1` → `google-gax@6.17.0` | Patched (≥1.14.5) |
 
 ### Where copy A ends up
 
@@ -128,9 +128,8 @@ Two copies are installed:
   Runtime check: `next start` with a `Module._load` hook, every route requested (`/`, `/dashboard`, `/history`,
   `/rules`, `/settings`, `/report`, `/report/finding`, GET/POST `/api/explain`). The hook recorded 49 SSR chunk
   loads and **0** loads of the grpc/Firebase chunks.
-- **Server code that does run:** `src/lib/server/auth.ts` imports only `firebase-admin/app` and
-  `firebase-admin/auth` (ID-token verification over HTTPS). It does not import admin Firestore, so copy B is
-  not loaded either.
+- **Server code that does run:** `src/lib/server/auth.ts` verifies Firebase ID tokens with `jose` over HTTPS
+  (JWKS fetch). `firebase-admin`, and with it copy B, was removed after it failed to load on Vercel.
 
 ### Reachability
 

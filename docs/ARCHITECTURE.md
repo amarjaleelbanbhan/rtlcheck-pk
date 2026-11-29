@@ -43,8 +43,9 @@ app, so both validate against the same schema.
 - **Firestore document = metadata + compacted JSON string payload** (≤900 000 chars). Rules can
   check the size, and the client re-validates the payload with Zod when it reads it.
 - **Immutable cloud reports.** The rules deny update. Re-saving means delete then create.
-- **ID-token verification with project ID only.** firebase-admin checks Google's public keys,
-  so no service-account secret is needed.
+- **ID-token verification with project ID only.** `jose` verifies the RS256 signature against Google's
+  securetoken JWKS and checks `iss`, `aud`, `exp`, `iat`, `auth_time` and `sub`. No service account is needed.
+  (firebase-admin was removed: it failed to load in the Vercel runtime.)
 - **BYOK Gemini.** There is no shared key. The user's key lives in `sessionStorage`. It is sent in the
   `X-Gemini-Api-Key` header to `/api/explain` or `/api/gemini/test`, which build a Gemini client for that one request.
 - **Extension permissions:** `activeTab` + `scripting`. No host permissions, no content scripts,
